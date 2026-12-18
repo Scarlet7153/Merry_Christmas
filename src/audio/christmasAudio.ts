@@ -197,6 +197,8 @@ export class ChristmasAudioEngine {
     this.listeners.forEach((fn) => fn(snapshot));
   }
 
+  private readonly hookedContexts = new WeakSet<AudioContext>();
+
   private ensureContext(): AudioContext | null {
     if (!this.ctx) {
       this.ctx = this.ctxFactory();
@@ -251,13 +253,33 @@ export class ChristmasAudioEngine {
     };
   }
 
+  private attachStateChangeHook(ctx: AudioContext): void {
+    if (this.hookedContexts.has(ctx)) return;
+    this.hookedContexts.add(ctx);
+    if (typeof ctx.addEventListener === 'function') {
+      ctx.addEventListener('statechange', () => {
+        if (ctx.state === 'running' && this.state.isPlaying) {
+          this.ensureMusicBus();
+          this.nextNoteTime = Math.max(ctx.currentTime + 0.04, this.nextNoteTime);
+          this.scheduleLoop();
+        }
+      });
+    }
+  }
+
   async play(): Promise<void> {
     const ctx = this.ensureContext();
     if (!ctx) return;
+    this.attachStateChangeHook(ctx);
 
     if (ctx.state === 'suspended') {
       try {
-        await ctx.resume();
+        await Promise.race([
+          ctx.resume(),
+          new Promise<void>((resolve) => {
+            queueMicrotask(resolve);
+          }),
+        ]);
       } catch {
         // Ignore resume failure if blocked by browser policy
       }
@@ -269,6 +291,29 @@ export class ChristmasAudioEngine {
     this.nextNoteTime = ctx.currentTime + 0.04;
     this.scheduleLoop();
     this.emit();
+  }
+
+  async unlockAudio(): Promise<boolean> {
+    if (!this.state.isPlaying) return true;
+    const ctx = this.ensureContext();
+    if (!ctx) return true;
+    this.attachStateChangeHook(ctx);
+
+    if (ctx.state === 'suspended') {
+      try {
+        await ctx.resume();
+      } catch {
+        return false;
+      }
+    }
+
+    const isRunning = ctx.state === 'running';
+    if (isRunning && this.state.isPlaying) {
+      this.ensureMusicBus();
+      this.nextNoteTime = Math.max(ctx.currentTime + 0.04, this.nextNoteTime);
+      this.scheduleLoop();
+    }
+    return isRunning;
   }
 
   pause(): void {
@@ -354,6 +399,10 @@ export class ChristmasAudioEngine {
         MUSIC_TRACKS.find((t) => t.id === this.state.trackId) ?? MUSIC_TRACKS[0];
       const score = SCORES[track.id] ?? SCORES['silent-night'];
       const secPerBeat = 60 / track.tempoBpm;
+
+      if (this.nextNoteTime < this.ctx.currentTime - 0.15) {
+        this.nextNoteTime = this.ctx.currentTime + 0.02;
+      }
 
       while (this.nextNoteTime < this.ctx.currentTime + 0.25) {
         const note = score[this.noteIndex % score.length];

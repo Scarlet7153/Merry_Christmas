@@ -15,7 +15,42 @@ export function MusicPlayer() {
   const reducedMotion = useReducedMotion();
 
   useEffect(() => {
-    return christmasAudio.subscribe(setAudio);
+    const unsubscribe = christmasAudio.subscribe(setAudio);
+    void christmasAudio.play();
+
+    const interactionEvents: Array<keyof WindowEventMap> = [
+      'pointerdown',
+      'keydown',
+      'touchstart',
+      'click',
+    ];
+
+    const removeInteractionListeners = () => {
+      interactionEvents.forEach((evt) => {
+        window.removeEventListener(evt, handleFirstInteraction, true);
+      });
+    };
+
+    const handleFirstInteraction = () => {
+      if (!christmasAudio.getState().isPlaying) {
+        removeInteractionListeners();
+        return;
+      }
+      void christmasAudio.unlockAudio().then((unlocked) => {
+        if (unlocked) {
+          removeInteractionListeners();
+        }
+      });
+    };
+
+    interactionEvents.forEach((evt) => {
+      window.addEventListener(evt, handleFirstInteraction, { capture: true, passive: true });
+    });
+
+    return () => {
+      removeInteractionListeners();
+      unsubscribe();
+    };
   }, []);
 
   const currentTrack =
@@ -24,7 +59,7 @@ export function MusicPlayer() {
   return (
     <aside
       aria-label="Christmas Music Player"
-      className="fixed bottom-4 right-4 z-50 flex flex-col items-end gap-2.5 sm:bottom-6 sm:right-6"
+      className="fixed bottom-4 right-4 z-50 flex flex-col items-end gap-2.5 sm:bottom-6 sm:right-10"
     >
       <AnimatePresence>
         {expanded && (
@@ -33,7 +68,7 @@ export function MusicPlayer() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reducedMotion ? undefined : { opacity: 0, y: 10, scale: 0.96 }}
             transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-            className="w-72 rounded-2xl border border-[#D4AF37]/45 bg-[#071426]/96 p-4 text-[#FFFDF7] shadow-glass sm:w-80"
+            className="w-72 rounded-2xl border border-[#D4AF37]/60 bg-[#061121] bg-[radial-gradient(circle_at_top_right,rgba(212,175,55,0.16),transparent_58%),linear-gradient(170deg,#0C1F38_0%,#050E1C_100%)] p-4 text-[#FFFDF7] shadow-[0_24px_60px_rgba(2,8,18,0.96)] ring-1 ring-inset ring-[#FFFDF7]/10 sm:w-80"
           >
             <div className="flex items-center justify-between border-b border-[#D4AF37]/25 pb-2.5">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#F6E29D]">

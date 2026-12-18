@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown, Gift, RotateCcw, Sparkles, X } from 'lucide-react';
 import { christmasAudio } from '../audio/christmasAudio';
@@ -27,8 +27,21 @@ export function HeroWonderland({ onExploreClick }: HeroWonderlandProps) {
   const { reducedMotion, isStatic } = useMotionControl();
   const canUseWebGL = useMemo(() => supportsWebGL(), []);
   const [contextLost, setContextLost] = useState(false);
+  const [sceneReady, setSceneReady] = useState<boolean>(() => !canUseWebGL || reducedMotion);
   const [openedGiftIds, setOpenedGiftIds] = useState<string[]>([]);
   const [selectedGiftId, setSelectedGiftId] = useState<string | null>(null);
+
+  const textReady = sceneReady || contextLost || !canUseWebGL || reducedMotion;
+
+  useEffect(() => {
+    if (textReady) return;
+    const fallbackTimer = window.setTimeout(() => setSceneReady(true), 2000);
+    return () => window.clearTimeout(fallbackTimer);
+  }, [textReady]);
+
+  const handleSceneReady = useCallback(() => {
+    setSceneReady(true);
+  }, []);
 
   const selectedGift = useMemo(
     () => ALL_HERO_TREE_GIFTS.find((g) => g.id === selectedGiftId) ?? null,
@@ -64,7 +77,7 @@ export function HeroWonderland({ onExploreClick }: HeroWonderlandProps) {
       ref={sectionRef}
       id="hero"
       aria-label="Magical Christmas Entrance"
-      className="relative flex min-h-screen min-h-[100dvh] w-full flex-col justify-end overflow-hidden bg-[#071426]"
+      className="relative flex min-h-screen min-h-[100dvh] w-full flex-col justify-end overflow-hidden bg-[#040A18] bg-[radial-gradient(ellipse_at_68%_45%,rgba(16,42,78,0.52),rgba(4,10,24,1)_72%)]"
     >
       {/* 3D Winter Wonderland Canvas Layer */}
       <div className="absolute inset-0 z-0 h-full w-full">
@@ -78,6 +91,7 @@ export function HeroWonderland({ onExploreClick }: HeroWonderlandProps) {
               selectedGiftId={selectedGiftId}
               onToggleGift={handleToggleGift}
               onContextLost={() => setContextLost(true)}
+              onSceneReady={handleSceneReady}
             />
           </WebGLErrorBoundary>
         ) : (
@@ -88,11 +102,15 @@ export function HeroWonderland({ onExploreClick }: HeroWonderlandProps) {
       {/* Directional Editorial Scrim preserving glowing right-center tree & gifts */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#071426]/82 via-transparent to-transparent lg:bg-gradient-to-r lg:from-[#061121]/86 lg:via-[#061121]/34 lg:to-transparent"
+        className={`pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#071426]/82 via-transparent to-transparent transition-opacity duration-500 lg:bg-gradient-to-r lg:from-[#061121]/86 lg:via-[#061121]/34 lg:to-transparent ${
+          textReady ? 'opacity-100' : 'opacity-0'
+        }`}
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[34vh] bg-gradient-to-t from-[#071426]/90 via-[#071426]/38 to-transparent lg:h-[14vh] lg:from-[#071426]/65 lg:via-transparent"
+        className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[34vh] bg-gradient-to-t from-[#071426]/90 via-[#071426]/38 to-transparent transition-opacity duration-500 lg:h-[14vh] lg:from-[#071426]/65 lg:via-transparent ${
+          textReady ? 'opacity-100' : 'opacity-0'
+        }`}
       />
 
       {/* Interactive Opened Gift Blessing Popover tucked neatly in open upper-right sky */}
@@ -175,8 +193,8 @@ export function HeroWonderland({ onExploreClick }: HeroWonderlandProps) {
           {/* Luxury Top Ornament Filigree */}
           <motion.div
             initial={reducedMotion ? false : { opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+            animate={textReady ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
+            transition={{ duration: 0.75, delay: textReady ? 0.12 : 0, ease: [0.16, 1, 0.3, 1] }}
             className="mb-2.5 flex items-center gap-2.5 text-[10px] font-medium uppercase tracking-[0.26em] text-[#F6E29D]/90 sm:text-xs"
           >
             <span className="h-px w-6 bg-gradient-to-r from-transparent to-[#D4AF37] lg:hidden" />
@@ -189,8 +207,8 @@ export function HeroWonderland({ onExploreClick }: HeroWonderlandProps) {
           {/* Main Display Heading */}
           <motion.h1
             initial={reducedMotion ? false : { opacity: 0, y: 24, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 1.1, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
+            animate={textReady ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: 24, scale: 0.97 }}
+            transition={{ duration: 0.95, delay: textReady ? 0.24 : 0, ease: [0.16, 1, 0.3, 1] }}
             className="font-display text-gold-foil text-3xl font-bold leading-[1.06] tracking-[0.09em] drop-shadow-[0_10px_28px_rgba(0,0,0,0.65)] sm:text-5xl lg:text-[3.1rem] xl:text-[3.65rem]"
           >
             {HERO_COPY.heading}
@@ -199,8 +217,8 @@ export function HeroWonderland({ onExploreClick }: HeroWonderlandProps) {
           {/* Calligraphic English Subheading */}
           <motion.p
             initial={reducedMotion ? false : { opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1.0, delay: 0.35, ease: [0.16, 1, 0.3, 1] }}
+            animate={textReady ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }}
+            transition={{ duration: 0.85, delay: textReady ? 0.4 : 0, ease: [0.16, 1, 0.3, 1] }}
             className="mt-2.5 font-script text-xl leading-snug text-[#F6E29D] drop-shadow-[0_2px_14px_rgba(7,20,38,0.85)] sm:text-3xl lg:text-[2rem]"
           >
             {HERO_COPY.subheading}
@@ -209,8 +227,8 @@ export function HeroWonderland({ onExploreClick }: HeroWonderlandProps) {
           {/* Warm Vietnamese Blessing */}
           <motion.p
             initial={reducedMotion ? false : { opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.95, delay: 0.55, ease: [0.16, 1, 0.3, 1] }}
+            animate={textReady ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
+            transition={{ duration: 0.8, delay: textReady ? 0.54 : 0, ease: [0.16, 1, 0.3, 1] }}
             className="mt-3 max-w-md text-xs font-light leading-relaxed tracking-wide text-[#FFFDF7]/90 sm:text-sm lg:text-[15px]"
           >
             {HERO_COPY.vietnameseLine}
@@ -219,9 +237,11 @@ export function HeroWonderland({ onExploreClick }: HeroWonderlandProps) {
           {/* Luminous Traveling-Border CTA & Tree Base Gift Interaction Trigger */}
           <motion.div
             initial={reducedMotion ? false : { opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, delay: 0.72, ease: [0.16, 1, 0.3, 1] }}
-            className="pointer-events-auto mt-6 flex flex-col items-center gap-3.5 lg:items-start"
+            animate={textReady ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
+            transition={{ duration: 0.8, delay: textReady ? 0.66 : 0, ease: [0.16, 1, 0.3, 1] }}
+            className={`mt-6 flex flex-col items-center gap-3.5 lg:items-start ${
+              textReady ? 'pointer-events-auto' : 'pointer-events-none'
+            }`}
           >
             <div className="flex flex-wrap items-center justify-center gap-2.5 lg:justify-start">
               <button

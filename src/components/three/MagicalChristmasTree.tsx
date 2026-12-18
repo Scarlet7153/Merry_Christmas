@@ -247,6 +247,9 @@ export function MagicalChristmasTree({
   const starburstClockRef = useRef(-10);
   const burstBoostRef = useRef(0);
   const nextAutoBurstRef = useRef(7.5);
+  const seqTimelineRef = useRef<gsap.core.Timeline | null>(null);
+  const seqTimeRef = useRef(0);
+  const firstFrameRenderedRef = useRef(false);
 
   const seqRef = useRef<TreeSequenceState>({
     ...INITIAL_TREE_SEQUENCE,
@@ -655,7 +658,10 @@ export function MagicalChristmasTree({
     }
 
     Object.assign(seq, INITIAL_TREE_SEQUENCE);
-    const tl = gsap.timeline();
+    seqTimeRef.current = 0;
+    firstFrameRenderedRef.current = false;
+
+    const tl = gsap.timeline({ paused: true });
     tl.to(seq, { starGlow: 1, duration: 0.55, ease: 'power2.out' }, 0)
       .to(seq, { lightsReveal: -0.15, duration: 1.05, ease: 'power2.inOut' }, 0.18)
       .to(seq, { garlandFlow: 1, duration: 0.85, ease: 'power2.out' }, 0.55)
@@ -663,7 +669,12 @@ export function MagicalChristmasTree({
       .to(seq, { particlesAppear: 1, duration: 0.8, ease: 'power2.out' }, 1.05)
       .to(seq, { fullAura: 1, duration: 0.65, ease: 'sine.inOut' }, 1.4);
 
+    seqTimelineRef.current = tl;
+
     return () => {
+      if (seqTimelineRef.current === tl) {
+        seqTimelineRef.current = null;
+      }
       tl.kill();
     };
   }, [
@@ -722,6 +733,15 @@ export function MagicalChristmasTree({
     const elapsed = state.clock.elapsedTime;
     const shaderTime = elapsed * (animSpeed || 1);
     const seq = seqRef.current;
+
+    if (!reducedMotion && seqTimelineRef.current) {
+      if (!firstFrameRenderedRef.current) {
+        firstFrameRenderedRef.current = true;
+      } else if (seqTimeRef.current < 2.1) {
+        seqTimeRef.current = Math.min(2.1, seqTimeRef.current + Math.min(delta, 0.033));
+        seqTimelineRef.current.time(seqTimeRef.current);
+      }
+    }
 
     // Smooth mouse & hover weights
     pointerSmooth.current.x = THREE.MathUtils.lerp(pointerSmooth.current.x, pointerTarget.current.x, Math.min(1, dt * 4));
@@ -963,43 +983,36 @@ export function MagicalChristmasTree({
       {/* Brushed Metallic Gold Ornaments */}
       <instancedMesh ref={goldOrnamentsRef} args={[undefined, undefined, ornaments.gold.length]}>
         <sphereGeometry args={[1, 16, 14]} />
-        <meshPhysicalMaterial
-          color="#E5B842"
+        <meshStandardMaterial
+          color="#E8BC44"
           bumpMap={textures.gold.bumpMap}
           bumpScale={0.015}
           roughnessMap={textures.gold.roughnessMap}
-          metalness={0.94}
+          metalness={0.95}
           roughness={0.14}
-          clearcoat={0.75}
-          clearcoatRoughness={0.06}
-          envMapIntensity={2.1}
+          envMapIntensity={2.35}
         />
       </instancedMesh>
 
       {/* Deep Glossy Lacquer Ruby Red Ornaments */}
       <instancedMesh ref={redOrnamentsRef} args={[undefined, undefined, ornaments.red.length]}>
         <sphereGeometry args={[1, 16, 14]} />
-        <meshPhysicalMaterial
-          color="#920909"
-          metalness={0.18}
-          roughness={0.08}
-          clearcoat={1}
-          clearcoatRoughness={0.03}
-          reflectivity={0.95}
-          envMapIntensity={2.25}
+        <meshStandardMaterial
+          color="#A60B0B"
+          metalness={0.38}
+          roughness={0.1}
+          envMapIntensity={2.45}
         />
       </instancedMesh>
 
       {/* Polished Sterling Silver Ornaments */}
       <instancedMesh ref={silverOrnamentsRef} args={[undefined, undefined, ornaments.silver.length]}>
         <sphereGeometry args={[1, 16, 14]} />
-        <meshPhysicalMaterial
-          color="#E6EDF6"
-          metalness={0.96}
+        <meshStandardMaterial
+          color="#ECF2F9"
+          metalness={0.97}
           roughness={0.1}
-          clearcoat={0.95}
-          clearcoatRoughness={0.04}
-          envMapIntensity={2.35}
+          envMapIntensity={2.5}
         />
       </instancedMesh>
 

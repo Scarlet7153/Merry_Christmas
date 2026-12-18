@@ -53,7 +53,7 @@ function GiftBoxesFallback({
 export function MysteryGifts() {
   const sectionRef = useRef<HTMLElement | null>(null);
   const inView = useInViewport(sectionRef, '80px', false);
-  const shouldMountWebGL = useDeferredMount(sectionRef, '450px', 1800);
+  const shouldMountWebGL = useDeferredMount(sectionRef, '650px', 0);
   const reducedMotion = useReducedMotion();
   const canUseWebGL = useMemo(() => supportsWebGL(), []);
 

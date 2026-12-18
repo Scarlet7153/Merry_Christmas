@@ -21,7 +21,7 @@ export const CinematicEnvironment = memo(function CinematicEnvironment({
   intensity?: number;
 }) {
   return (
-    <Environment resolution={128} frames={1} environmentIntensity={intensity}>
+    <Environment resolution={64} frames={1} environmentIntensity={intensity}>
       <color attach="background" args={['#050D1A']} />
 
       {/* Cool Midnight Alpine Sky Dome */}
@@ -185,7 +185,7 @@ export const CinematicPostProcessing = memo(function CinematicPostProcessing({
         luminanceThreshold={0.86}
         luminanceSmoothing={0.22}
         intensity={0.72}
-        levels={5}
+        levels={4}
       />
       <Vignette offset={0.26} darkness={0.46} />
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />

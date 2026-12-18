@@ -18,6 +18,7 @@ vi.mock('./three/HeroScene3D', () => ({
     openedGiftIds = [],
     onToggleGift,
     onContextLost,
+    onSceneReady,
   }: {
     openedGiftIds?: string[];
     onToggleGift?: (gift: {
@@ -34,8 +35,12 @@ vi.mock('./three/HeroScene3D', () => ({
       isVelvet: boolean;
     }) => void;
     onContextLost?: () => void;
+    onSceneReady?: () => void;
   }) => (
     <div data-testid="hero-3d-canvas" data-opened-count={openedGiftIds.length}>
+      <button type="button" onClick={() => onSceneReady?.()}>
+        Signal Scene Ready
+      </button>
       <button
         type="button"
         onClick={() =>
@@ -69,6 +74,7 @@ describe('HeroWonderland', () => {
     const onExploreClick = vi.fn();
 
     render(<HeroWonderland onExploreClick={onExploreClick} />);
+    await user.click(screen.getByRole('button', { name: /Signal Scene Ready/i }));
 
     expect(screen.getByRole('heading', { name: /MERRY CHRISTMAS/i })).toBeInTheDocument();
     expect(
@@ -86,6 +92,7 @@ describe('HeroWonderland', () => {
   it('opens interactive tree base gifts via 3D click or Hero button and displays gift blessing', async () => {
     const user = userEvent.setup();
     render(<HeroWonderland onExploreClick={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: /Signal Scene Ready/i }));
 
     const openGiftBtn = screen.getByRole('button', { name: /Mở quà dưới gốc cây \(0\/15\)/i });
     await user.click(openGiftBtn);
@@ -96,6 +103,20 @@ describe('HeroWonderland', () => {
     // Clicking the same 3D gift box closes/toggles it back neatly
     await user.click(screen.getByRole('button', { name: /Click 3D Tree Gift/i }));
     expect(screen.getByTestId('hero-3d-canvas')).toHaveAttribute('data-opened-count', '0');
+  });
+
+  it('holds Hero text hidden until HeroScene3D signals first frame readiness', async () => {
+    const user = userEvent.setup();
+    const onExploreClick = vi.fn();
+    render(<HeroWonderland onExploreClick={onExploreClick} />);
+
+    const heading = screen.getByRole('heading', { name: /MERRY CHRISTMAS/i });
+    expect(heading).toHaveStyle({ opacity: '0' });
+
+    await user.click(screen.getByRole('button', { name: /Signal Scene Ready/i }));
+    const cta = await screen.findByRole('button', { name: /OPEN YOUR CHRISTMAS GIFT/i });
+    await user.click(cta);
+    expect(onExploreClick).toHaveBeenCalledTimes(1);
   });
 
   it('swaps cleanly to fallback when WebGL context is lost at runtime', async () => {

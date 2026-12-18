@@ -161,11 +161,11 @@ interface CloudSeed {
 }
 
 const NIGHT_CLOUDS: CloudSeed[] = [
-  { x: -18, y: 12.2, z: -42, scaleX: 11.5, scaleY: 3.4, speed: 0.24, opacity: 0.26 },
-  { x: -4, y: 10.6, z: -40, scaleX: 9.2, scaleY: 2.8, speed: 0.18, opacity: 0.2 },
-  { x: 10, y: 13.4, z: -43, scaleX: 12.5, scaleY: 3.6, speed: 0.21, opacity: 0.22 },
-  { x: -24, y: 9.1, z: -39, scaleX: 8.6, scaleY: 2.6, speed: 0.28, opacity: 0.18 },
-  { x: 20, y: 11.0, z: -41, scaleX: 10.0, scaleY: 3.1, speed: 0.16, opacity: 0.2 },
+  { x: -18, y: 12.2, z: -42, scaleX: 11.5, scaleY: 3.4, speed: 0.24, opacity: 0.14 },
+  { x: -4, y: 10.6, z: -40, scaleX: 9.2, scaleY: 2.8, speed: 0.18, opacity: 0.11 },
+  { x: 10, y: 13.4, z: -43, scaleX: 12.5, scaleY: 3.6, speed: 0.21, opacity: 0.12 },
+  { x: -24, y: 9.1, z: -39, scaleX: 8.6, scaleY: 2.6, speed: 0.28, opacity: 0.09 },
+  { x: 20, y: 11.0, z: -41, scaleX: 10.0, scaleY: 3.1, speed: 0.16, opacity: 0.11 },
 ];
 
 /**
@@ -182,7 +182,7 @@ export function NightSkyWonderland({ isMobile, reducedMotion }: NightSkyWonderla
 
   const moonTex = useMemo(() => createMoonSurfaceTexture(), []);
   const moonHaloTex = useMemo(
-    () => createSoftGlowSpriteTexture('rgba(255, 246, 214, 0.55)', 'rgba(190, 218, 255, 0.18)'),
+    () => createSoftGlowSpriteTexture('rgba(220, 232, 250, 0.36)', 'rgba(110, 148, 200, 0.1)'),
     []
   );
   const cloudTex = useMemo(() => createCloudPuffTexture(), []);
@@ -210,7 +210,7 @@ export function NightSkyWonderland({ isMobile, reducedMotion }: NightSkyWonderla
   const auroraUniforms = useMemo(
     () => ({
       uTime: { value: 0 },
-      uIntensity: { value: 0.52 },
+      uIntensity: { value: 0.24 },
     }),
     []
   );
@@ -302,26 +302,53 @@ export function NightSkyWonderland({ isMobile, reducedMotion }: NightSkyWonderla
 
             void main() {
               float h = clamp(vWorldDir.y * 0.5 + 0.5, 0.0, 1.0);
-              float skyT = smoothstep(0.42, 0.92, h);
 
-              vec3 horizonCol = vec3(0.11, 0.25, 0.45);
-              vec3 midCol = vec3(0.04, 0.11, 0.24);
-              vec3 zenithCol = vec3(0.014, 0.032, 0.085);
+              // Gentle multi-harmonic waving undulation across the night sky dome
+              float waveA = sin(vWorldDir.x * 4.2 + uTime * 0.42 + vWorldDir.z * 1.4);
+              float waveB = cos(vWorldDir.x * 7.6 - uTime * 0.30 + vWorldDir.y * 2.4);
+              float ribbonRipple = waveA * 0.032 + waveB * 0.015;
 
-              vec3 col = mix(horizonCol, midCol, smoothstep(0.0, 0.35, skyT));
-              col = mix(col, zenithCol, smoothstep(0.28, 0.95, skyT));
+              float hWave = clamp(h + ribbonRipple, 0.0, 1.0);
+              float skyT = smoothstep(0.45, 0.92, hWave);
 
-              // Subtle golden-silver alpine horizon atmospheric scatter near mountains
-              float horizonBand = exp(-pow((h - 0.5) * 9.5, 2.0));
-              col += vec3(0.11, 0.16, 0.26) * horizonBand * 0.55;
+              // True linear-space colors calibrated for ACES + sRGB output (dark #040A18 -> #0C2242)
+              vec3 horizonCol = vec3(0.006, 0.022, 0.058);
+              vec3 midCol = vec3(0.002, 0.007, 0.022);
+              vec3 zenithCol = vec3(0.0005, 0.0018, 0.0065);
 
-              // Subtle diagonal Milky Way star-dust nebula band high in night sky
-              float diag = vWorldDir.x * 0.55 + vWorldDir.y * 0.82 - 0.25;
-              float bandMask = exp(-diag * diag * 12.0) * smoothstep(0.48, 0.72, h);
-              float neb = noise(vWorldDir.xy * 7.5 + vec2(uTime * 0.012, 0.0));
-              float nebFine = noise(vWorldDir.xy * 18.0);
-              col += vec3(0.09, 0.17, 0.32) * bandMask * (0.45 + neb * 0.55);
-              col += vec3(0.14, 0.12, 0.22) * bandMask * nebFine * 0.25;
+              vec3 col = mix(horizonCol, midCol, smoothstep(0.0, 0.38, skyT));
+              col = mix(col, zenithCol, smoothstep(0.3, 0.95, skyT));
+
+              // Subtle breathing horizon rim behind snowy mountains
+              float horizonBand = exp(-pow((h - 0.5 + ribbonRipple * 0.45) * 10.5, 2.0));
+              col += vec3(0.01, 0.02, 0.042) * horizonBand * 0.45;
+
+              // Undulating linear sky color ribbons gliding slowly across the dome
+              float upperSkyMask = smoothstep(0.49, 0.57, h) * smoothstep(0.88, 0.64, h);
+              float silkCenterA = 0.615
+                + sin(vWorldDir.x * 4.0 + uTime * 0.38) * 0.040
+                + cos(vWorldDir.x * 7.4 - uTime * 0.26) * 0.018;
+              float silkCenterB = 0.655
+                + cos(vWorldDir.x * 3.5 - uTime * 0.33 + 1.2) * 0.038
+                + sin(vWorldDir.x * 6.8 + uTime * 0.22) * 0.016;
+
+              float silkBandA = exp(-pow((h - silkCenterA) * 11.5, 2.0)) * upperSkyMask;
+              float silkBandB = exp(-pow((h - silkCenterB) * 10.5, 2.0)) * upperSkyMask;
+              float shimmerA = 0.68 + 0.32 * sin(vWorldDir.x * 6.5 - uTime * 0.46);
+              float shimmerB = 0.68 + 0.32 * cos(vWorldDir.x * 5.2 + uTime * 0.41);
+
+              col += vec3(0.004, 0.018, 0.042) * silkBandA * shimmerA * 0.68;
+              col += vec3(0.010, 0.008, 0.028) * silkBandB * shimmerB * 0.62;
+
+              // Curving, undulating Milky Way star-dust whisper in dark sky
+              float diagWave = sin(vWorldDir.x * 4.6 + uTime * 0.34) * 0.052
+                             + cos(vWorldDir.x * 8.2 - uTime * 0.22) * 0.024;
+              float diag = vWorldDir.x * 0.54 + vWorldDir.y * 0.82 - 0.25 + diagWave;
+              float bandMask = exp(-diag * diag * 11.5) * smoothstep(0.48, 0.72, h);
+              float neb = noise(vWorldDir.xy * 7.5 + vec2(uTime * 0.018, sin(uTime * 0.18) * 0.1));
+              float nebFine = noise(vWorldDir.xy * 18.0 - vec2(uTime * 0.012, 0.0));
+              col += vec3(0.006, 0.014, 0.032) * bandMask * (0.45 + neb * 0.55);
+              col += vec3(0.009, 0.007, 0.018) * bandMask * nebFine * 0.28;
 
               gl_FragColor = vec4(col, 1.0);
               #include <colorspace_fragment>
@@ -410,10 +437,16 @@ export function NightSkyWonderland({ isMobile, reducedMotion }: NightSkyWonderla
           blending={THREE.AdditiveBlending}
           uniforms={auroraUniforms}
           vertexShader={`
+            uniform float uTime;
             varying vec2 vUv;
             void main() {
               vUv = uv;
-              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+              vec3 displaced = position;
+              float sway = sin(uv.x * 7.5 + uTime * 0.48) * 0.42
+                         + cos(uv.x * 13.0 - uTime * 0.34) * 0.20;
+              displaced.y += sway * 0.55;
+              displaced.z += sway;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(displaced, 1.0);
             }
           `}
           fragmentShader={`
@@ -445,12 +478,12 @@ export function NightSkyWonderland({ isMobile, reducedMotion }: NightSkyWonderla
               float fineRays = noise(vec2(vUv.x * 34.0 - uTime * 0.18, vUv.y * 2.1 + wave * 3.0));
               float curtain = smoothstep(0.28, 0.86, rayNoise * 0.65 + fineRays * 0.45);
 
-              vec3 emerald = vec3(0.08, 0.72, 0.52);
-              vec3 cyanIce = vec3(0.22, 0.72, 0.96);
-              vec3 goldHint = vec3(0.92, 0.78, 0.48);
+              vec3 emerald = vec3(0.015, 0.28, 0.18);
+              vec3 cyanIce = vec3(0.035, 0.24, 0.45);
+              vec3 goldHint = vec3(0.32, 0.24, 0.10);
 
               vec3 col = mix(emerald, cyanIce, smoothstep(0.15, 0.78, vUv.y + wave));
-              col = mix(col, goldHint, smoothstep(0.65, 1.0, vUv.y) * 0.24);
+              col = mix(col, goldHint, smoothstep(0.65, 1.0, vUv.y) * 0.18);
 
               float alpha = edgeX * edgeY * curtain * uIntensity;
               gl_FragColor = vec4(col, alpha);
@@ -463,19 +496,18 @@ export function NightSkyWonderland({ isMobile, reducedMotion }: NightSkyWonderla
       {/* 4. Luminous Full Moon with Soft Atmospheric Halo */}
       <group position={moonPos}>
         <mesh>
-          <circleGeometry args={[2.1, 32]} />
-          <meshBasicMaterial map={moonTex} fog={false} toneMapped={false} />
+          <circleGeometry args={[1.95, 32]} />
+          <meshBasicMaterial map={moonTex} color="#DCE6F2" fog={false} />
         </mesh>
         <mesh position={[0, 0, -0.2]}>
-          <planeGeometry args={[10.5, 10.5]} />
+          <planeGeometry args={[6.8, 6.8]} />
           <meshBasicMaterial
             map={moonHaloTex}
             transparent
-            opacity={0.9}
+            opacity={0.42}
             blending={THREE.AdditiveBlending}
             depthWrite={false}
             fog={false}
-            toneMapped={false}
           />
         </mesh>
       </group>
@@ -492,6 +524,7 @@ export function NightSkyWonderland({ isMobile, reducedMotion }: NightSkyWonderla
           <planeGeometry args={[cloud.scaleX, cloud.scaleY]} />
           <meshBasicMaterial
             map={cloudTex}
+            color="#88A4CA"
             transparent
             opacity={cloud.opacity}
             depthWrite={false}

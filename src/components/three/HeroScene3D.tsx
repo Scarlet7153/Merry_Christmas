@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Sparkles } from '@react-three/drei';
 import * as THREE from 'three';
 import { useContextLostHandler } from '../../hooks/useContextLostHandler';
 import { useIsMobile } from '../../hooks/useIsMobile';
@@ -33,6 +32,7 @@ interface HeroScene3DProps {
   selectedGiftId?: string | null;
   onToggleGift?: (gift: HeroTreeGiftSpec) => void;
   onContextLost?: () => void;
+  onSceneReady?: () => void;
 }
 
 const VILLAGE_CHALETS: Array<{
@@ -95,7 +95,7 @@ function AlpineTerrainAndPlaza() {
   const textures = useMemo(() => getChristmasPBRTextures(), []);
 
   const terrainGeo = useMemo(() => {
-    const geo = new THREE.PlaneGeometry(76, 66, 64, 54);
+    const geo = new THREE.PlaneGeometry(76, 66, 44, 38);
     geo.rotateX(-Math.PI / 2);
 
     const pos = geo.attributes.position as THREE.BufferAttribute;
@@ -808,6 +808,7 @@ function CinematicCameraRig({
   const invalidate = useThree((s) => s.invalidate);
   const pointerTarget = useRef({ x: 0, y: 0 });
   const craneProgress = useRef(reducedMotion ? 1 : 0);
+  const frameReadyRef = useRef(false);
 
   useEffect(() => {
     if (reducedMotion) {
@@ -835,7 +836,8 @@ function CinematicCameraRig({
   }, [reducedMotion]);
 
   useFrame((state, delta) => {
-    const dt = Math.min(delta, 0.05);
+    const dt = frameReadyRef.current ? Math.min(delta, 0.033) : 0;
+    frameReadyRef.current = true;
     if (craneProgress.current < 1) {
       craneProgress.current = Math.min(1, craneProgress.current + dt * 0.42);
     }
@@ -875,13 +877,36 @@ function StaticShadowBaker() {
   useEffect(() => {
     gl.shadowMap.autoUpdate = false;
     gl.shadowMap.needsUpdate = true;
-    const raf = window.requestAnimationFrame(() => {
-      gl.shadowMap.needsUpdate = true;
-    });
-    return () => {
-      window.cancelAnimationFrame(raf);
-    };
   }, [gl]);
+
+  return null;
+}
+
+function FirstFrameReveal({ onReady }: { onReady?: () => void }) {
+  const gl = useThree((s) => s.gl);
+  const revealedRef = useRef(false);
+  const onReadyRef = useRef(onReady);
+  onReadyRef.current = onReady;
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      if (!revealedRef.current) {
+        revealedRef.current = true;
+        gl.domElement.style.opacity = '1';
+        onReadyRef.current?.();
+      }
+    }, 1800);
+    return () => window.clearTimeout(timer);
+  }, [gl]);
+
+  useFrame(() => {
+    if (revealedRef.current) return;
+    revealedRef.current = true;
+    window.requestAnimationFrame(() => {
+      gl.domElement.style.opacity = '1';
+      onReadyRef.current?.();
+    });
+  });
 
   return null;
 }
@@ -899,6 +924,7 @@ export function HeroScene3D({
   selectedGiftId = null,
   onToggleGift = () => {},
   onContextLost,
+  onSceneReady,
 }: HeroScene3DProps) {
   const isMobile = useIsMobile();
   const bindContextLost = useContextLostHandler(onContextLost);
@@ -906,8 +932,8 @@ export function HeroScene3D({
 
   return (
     <Canvas
-      shadows
-      dpr={isMobile ? [1, 1.2] : [1, 1.35]}
+      shadows={{ type: THREE.PCFShadowMap }}
+      dpr={isMobile ? [1, 1.15] : [1, 1.25]}
       resize={{ scroll: false }}
       camera={{
         position: [isMobile ? 0 : -2.05, reducedMotion ? 0.85 : 2.35, isMobile ? 17.5 : 15.6],
@@ -924,11 +950,15 @@ export function HeroScene3D({
         toneMapping: THREE.ACESFilmicToneMapping,
         toneMappingExposure: 1.05,
       }}
-      onCreated={({ gl }) => bindContextLost(gl.domElement)}
+      onCreated={({ gl }) => {
+        gl.domElement.style.opacity = '0';
+        gl.domElement.style.transition = 'opacity 220ms ease-out';
+        bindContextLost(gl.domElement);
+      }}
       className="h-full w-full"
     >
       <FrameloopSynchronizer active={renderContinuously} />
-      <StaticShadowBaker />
+      <FirstFrameReveal onReady={onSceneReady} />
       <color attach="background" args={['#040A18']} />
       <fogExp2 attach="fog" args={['#071526', 0.032]} />
 
@@ -995,17 +1025,8 @@ export function HeroScene3D({
       />
       <ShootingStarsBackdrop reducedMotion={reducedMotion} />
 
-      <Sparkles
-        count={isMobile ? 22 : 42}
-        scale={[12, 7.5, 8]}
-        position={[0, 1.3, 1]}
-        size={2.3}
-        speed={reducedMotion && !ambientGlow ? 0 : reducedMotion ? 0.12 : 0.28}
-        color="#F6E29D"
-        opacity={0.72}
-      />
-
       <CinematicCameraRig reducedMotion={reducedMotion} isMobile={isMobile} />
+      <StaticShadowBaker />
       <CinematicPostProcessing reducedMotion={reducedMotion && !ambientGlow} />
     </Canvas>
   );

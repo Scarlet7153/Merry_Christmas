@@ -405,7 +405,7 @@ export function WishCard3D({ card, isOpen, onToggle, offsetClass = '' }: WishCar
                 handleToggle();
               }}
               aria-label={`Mở thiệp ${card.label}`}
-              className="relative z-10 inline-flex items-center gap-2 rounded-full border border-[#FFFDF7]/35 bg-[#071426]/82 px-5 py-2 text-xs font-semibold tracking-wider text-[#FFFDF7] transition-all duration-300 hover:scale-105 hover:border-[#F6E29D] hover:bg-[#071426]/95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6E29D]"
+              className="relative z-10 inline-flex items-center gap-2 rounded-full border border-[#FFFDF7]/35 bg-[#071426]/85 px-5 py-2 text-xs font-semibold tracking-wider text-[#FFFDF7] transition-all duration-300 hover:scale-105 hover:border-[#F6E29D] hover:bg-[#071426]/95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6E29D]"
             >
               <span className={`h-2.5 w-2.5 rounded-full ${theme.sealBg}`} />
               <span>Mở thiệp Giáng Sinh</span>

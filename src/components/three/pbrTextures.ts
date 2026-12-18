@@ -110,8 +110,10 @@ function makeCanvasTexture(
   return tex;
 }
 
+const PBR_TEXTURE_SIZE = 64;
+
 function createSnowTextures(): PBRTextureSet {
-  const size = 128;
+  const size = PBR_TEXTURE_SIZE;
   const map = makeCanvasTexture(size, 6, true, (data) => {
     const rand = mulberry32(101);
     for (let y = 0; y < size; y++) {
@@ -162,7 +164,7 @@ function createSnowTextures(): PBRTextureSet {
 }
 
 function createStoneTextures(): PBRTextureSet {
-  const size = 128;
+  const size = PBR_TEXTURE_SIZE;
   const rows = 8;
   const cols = 4;
 
@@ -220,7 +222,7 @@ function createStoneTextures(): PBRTextureSet {
 }
 
 function createBarkTextures(): PBRTextureSet {
-  const size = 128;
+  const size = PBR_TEXTURE_SIZE;
   const paintBark = (
     data: Uint8ClampedArray,
     mode: 'color' | 'bump' | 'rough'
@@ -258,7 +260,7 @@ function createBarkTextures(): PBRTextureSet {
 }
 
 function createPineTextures(): PBRTextureSet {
-  const size = 128;
+  const size = PBR_TEXTURE_SIZE;
   const paintPine = (
     data: Uint8ClampedArray,
     mode: 'color' | 'bump' | 'rough'
@@ -297,7 +299,7 @@ function createPineTextures(): PBRTextureSet {
 }
 
 function createGoldTextures(): PBRTextureSet {
-  const size = 128;
+  const size = PBR_TEXTURE_SIZE;
   const paintBrushed = (data: Uint8ClampedArray, base: number, range: number) => {
     for (let y = 0; y < size; y++) {
       const py = (y / size) * Math.PI * 2;
@@ -325,7 +327,7 @@ function createGoldTextures(): PBRTextureSet {
 }
 
 function createVelvetTextures(): PBRTextureSet {
-  const size = 128;
+  const size = PBR_TEXTURE_SIZE;
   const paintVelvet = (data: Uint8ClampedArray, base: number, range: number) => {
     const rand = mulberry32(707);
     for (let y = 0; y < size; y++) {
@@ -349,7 +351,7 @@ function createVelvetTextures(): PBRTextureSet {
 }
 
 function createCobbleTextures(): PBRTextureSet {
-  const size = 128;
+  const size = PBR_TEXTURE_SIZE;
   const paintCobble = (
     data: Uint8ClampedArray,
     mode: 'color' | 'bump' | 'rough'

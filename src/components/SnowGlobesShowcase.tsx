@@ -53,7 +53,7 @@ function SnowGlobesFallback({
 export function SnowGlobesShowcase() {
   const sectionRef = useRef<HTMLElement | null>(null);
   const inView = useInViewport(sectionRef, '80px', false);
-  const shouldMountWebGL = useDeferredMount(sectionRef, '450px', 1200);
+  const shouldMountWebGL = useDeferredMount(sectionRef, '650px', 0);
   const reducedMotion = useReducedMotion();
   const canUseWebGL = useMemo(() => supportsWebGL(), []);
 
@@ -136,7 +136,7 @@ export function SnowGlobesShowcase() {
         </div>
 
         {/* Selector Bar & Shake Control */}
-        <div className="flex flex-col items-stretch justify-between gap-3 border-t border-[#D4AF37]/25 bg-[#040C17]/82 p-4 sm:flex-row sm:items-center sm:px-6">
+        <div className="flex flex-col items-stretch justify-between gap-3 border-t border-[#D4AF37]/25 bg-[#040C17]/85 p-4 sm:flex-row sm:items-center sm:px-6">
           <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:gap-2.5">
             {SNOW_GLOBES.map((globe) => {
               const active = globe.id === selectedGlobeId;
@@ -147,7 +147,7 @@ export function SnowGlobesShowcase() {
                   onClick={() => handleSelectGlobe(globe.id)}
                   className={`rounded-xl border px-4 py-2 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6E29D] ${
                     active
-                      ? 'border-[#D4AF37] bg-[#D4AF37]/18 text-[#F6E29D] shadow-gold'
+                      ? 'border-[#D4AF37] bg-[#D4AF37]/20 text-[#F6E29D] shadow-gold'
                       : 'border-[#FFFDF7]/15 bg-[#071426]/70 text-[#FFFDF7]/85 hover:border-[#D4AF37]/45'
                   }`}
                 >
