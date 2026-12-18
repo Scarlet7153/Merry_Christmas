@@ -1,0 +1,139 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-red: #8b0000;
+  --color-emerald: #064e3b;
+  --color-gold: #d4af37;
+  --color-gold-light: #f6e29d;
+  --color-snow: #fffdf7;
+  --color-midnight: #071426;
+  --color-abyss: #040c17;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--color-midnight);
+  color: var(--color-snow);
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  overflow-x: clip;
+  background: radial-gradient(circle at 50% 0%, #0d2240 0%, #071426 52%, #040c17 100%);
+}
+
+/* Shimmering champagne gold metallic typography */
+.text-gold-foil {
+  background: linear-gradient(
+    115deg,
+    #b88920 0%,
+    #f6e29d 24%,
+    #d4af37 48%,
+    #fff7d6 68%,
+    #b08219 100%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: goldShimmer 7s ease-in-out infinite;
+}
+
+@keyframes goldShimmer {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+/* Traveling luminous border for primary hero CTA */
+.cta-gold-border {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.cta-gold-border::before {
+  content: '';
+  position: absolute;
+  inset: -150%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 285deg,
+    rgba(246, 226, 157, 0.95) 325deg,
+    rgba(212, 175, 55, 0.35) 355deg,
+    transparent 360deg
+  );
+  animation: rotateBorder 4.5s linear infinite;
+  z-index: -2;
+}
+
+.cta-gold-border::after {
+  content: '';
+  position: absolute;
+  inset: 1.5px;
+  border-radius: inherit;
+  background: linear-gradient(135deg, rgba(139, 0, 0, 0.92), rgba(7, 20, 38, 0.94));
+  z-index: -1;
+  transition: background 0.35s ease;
+}
+
+.cta-gold-border:hover::after {
+  background: linear-gradient(135deg, rgba(168, 24, 24, 0.96), rgba(16, 40, 74, 0.95));
+}
+
+@keyframes rotateBorder {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes slowSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-slow-spin {
+  animation: slowSpin 9s linear infinite;
+}
+
+/* Subtle aurora gradient drift */
+@keyframes auroraDrift {
+  0%,
+  100% {
+    transform: translate3d(-4%, 0, 0) scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate3d(4%, -2%, 0) scale(1.06);
+    opacity: 0.72;
+  }
+}
+
+.aurora-ribbon {
+  animation: auroraDrift 16s ease-in-out infinite;
+}
+
+/* Card specular light sweep */
+.card-sheen {
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 245, 200, 0.16) 47%,
+    rgba(255, 253, 247, 0.28) 50%,
+    rgba(255, 245, 200, 0.12) 53%,
+    transparent 80%
+  );
+}
+:root[data-motion-override='static'] .text-gold-foil,
+:root[data-motion-override='static'] .cta-gold-border::before,
+:root[data-motion-override='static'] .animate-slow-spin,
+:root[data-motion-override='static'] .aurora-ribbon {
+  animation: none !important;
+}
