@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef } from 'react';
 import { type ThreeEvent, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { christmasAudio } from '../../audio/christmasAudio';
@@ -300,6 +300,7 @@ function GiftSparkleBurst({
   const pointsRef = useRef<THREE.Points | null>(null);
   const ageRef = useRef(0);
   const wasActive = useRef(false);
+  const prewarmedRef = useRef(false);
 
   const { velocities, positions, colors } = useMemo(() => {
     const vel: THREE.Vector3[] = [];
@@ -335,6 +336,12 @@ function GiftSparkleBurst({
     wasActive.current = active;
 
     if (!active || reducedMotion) {
+      if (!prewarmedRef.current) {
+        prewarmedRef.current = true;
+        pointsRef.current.visible = true;
+        (pointsRef.current.material as THREE.PointsMaterial).opacity = 0;
+        return;
+      }
       pointsRef.current.visible = false;
       return;
     }
@@ -376,7 +383,7 @@ function GiftSparkleBurst({
         size={0.13}
         vertexColors
         transparent
-        opacity={1}
+        opacity={0}
         depthWrite={false}
         blending={THREE.AdditiveBlending}
         toneMapped={false}
@@ -395,7 +402,7 @@ interface SingleHeroGiftProps {
   onToggleGift: (gift: HeroTreeGiftSpec) => void;
 }
 
-function SingleInteractiveHeroGift({
+const SingleInteractiveHeroGift = memo(function SingleInteractiveHeroGift({
   gift,
   index,
   isOpen,
@@ -606,7 +613,7 @@ function SingleInteractiveHeroGift({
       />
     </group>
   );
-}
+});
 
 interface HeroBaseGiftsProps {
   openedIds: string[];
@@ -620,17 +627,32 @@ interface HeroBaseGiftsProps {
  * surrounding the Christmas Tree base and background ridge. Shares a single
  * active accent pointLight so shader uniform count stays lean for instant 3D boot.
  */
-export function HeroBaseGifts({
+export const HeroBaseGifts = memo(function HeroBaseGifts({
   openedIds,
   selectedGiftId,
   reducedMotion,
   onToggleGift,
 }: HeroBaseGiftsProps) {
   const sparkSprite = useMemo(() => createGiftSparkTexture(), []);
+  const activeLightRef = useRef<THREE.PointLight | null>(null);
   const selectedGift = useMemo(
     () => ALL_HERO_TREE_GIFTS.find((g) => g.id === selectedGiftId) ?? null,
     [selectedGiftId]
   );
+
+  // Keep the pointLight mounted permanently so NUM_POINT_LIGHTS never changes on click
+  // (avoids synchronous shader recompilation across all Hero materials when opening a gift).
+  useEffect(() => {
+    const light = activeLightRef.current;
+    if (!light) return;
+    if (selectedGift) {
+      light.position.set(selectedGift.pos[0], selectedGift.pos[1] + 0.65, selectedGift.pos[2] + 0.25);
+      light.color.set(selectedGift.accentHex);
+      light.intensity = 1.65;
+    } else {
+      light.intensity = 0;
+    }
+  }, [selectedGift]);
 
   useEffect(() => {
     return () => {
@@ -643,15 +665,14 @@ export function HeroBaseGifts({
 
   return (
     <group name="hero-tree-base-gifts">
-      {selectedGift && (
-        <pointLight
-          position={[selectedGift.pos[0], selectedGift.pos[1] + 0.65, selectedGift.pos[2] + 0.25]}
-          color={selectedGift.accentHex}
-          intensity={1.65}
-          distance={4.2}
-          decay={2}
-        />
-      )}
+      <pointLight
+        ref={activeLightRef}
+        position={[0, -1.8, 1]}
+        color="#F6E29D"
+        intensity={0}
+        distance={4.2}
+        decay={2}
+      />
       {ALL_HERO_TREE_GIFTS.map((gift, idx) => (
         <SingleInteractiveHeroGift
           key={gift.id}
@@ -666,4 +687,4 @@ export function HeroBaseGifts({
       ))}
     </group>
   );
-}
+});

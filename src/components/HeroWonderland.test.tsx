@@ -99,8 +99,15 @@ describe('HeroWonderland', () => {
 
     expect(screen.getByText(/Quà gốc cây · 1\/15/i)).toBeInTheDocument();
     expect(screen.getByText(/Hộp Nhung Đỏ Hoàng Gia/i)).toBeInTheDocument();
+    expect(screen.getByTestId('hero-3d-canvas')).toHaveAttribute('data-opened-count', '1');
 
-    // Clicking the same 3D gift box closes/toggles it back neatly
+    // Closing the crimson letter automatically closes the opened 3D gift box
+    await user.click(screen.getByRole('button', { name: /Đóng thông điệp hộp quà/i }));
+    expect(screen.getByTestId('hero-3d-canvas')).toHaveAttribute('data-opened-count', '0');
+
+    // Clicking a 3D gift box opens it, and clicking the same box toggles it closed cleanly
+    await user.click(screen.getByRole('button', { name: /Click 3D Tree Gift/i }));
+    expect(screen.getByTestId('hero-3d-canvas')).toHaveAttribute('data-opened-count', '1');
     await user.click(screen.getByRole('button', { name: /Click 3D Tree Gift/i }));
     expect(screen.getByTestId('hero-3d-canvas')).toHaveAttribute('data-opened-count', '0');
   });

@@ -15,11 +15,15 @@ describe('ChristmasCountdown', () => {
     vi.setSystemTime(new Date(2026, 11, 24, 23, 59, 55));
     render(<ChristmasCountdown />);
 
+    expect(screen.getByRole('heading', { name: /CHRISTMAS COUNTDOWN/i })).toHaveClass(
+      'text-gold-foil'
+    );
     expect(screen.getByText('Days')).toBeInTheDocument();
     expect(screen.getByText('Hours')).toBeInTheDocument();
     expect(screen.getByText('Minutes')).toBeInTheDocument();
     expect(screen.getByText('Seconds')).toBeInTheDocument();
     expect(screen.getByText('05')).toBeInTheDocument();
+    expect(screen.getByText(/Giờ Khắc Kỳ Diệu Đang Tới Gần/i)).toBeInTheDocument();
 
     act(() => {
       vi.advanceTimersByTime(1000);

@@ -7,6 +7,7 @@ import { ChristmasCountdown } from './components/ChristmasCountdown';
 import { ChristmasFinale } from './components/ChristmasFinale';
 import { ChristmasWishes } from './components/ChristmasWishes';
 import { HeroWonderland } from './components/HeroWonderland';
+import { LowerWonderlandBackdrop } from './components/LowerWonderlandBackdrop';
 import { MusicPlayer } from './components/MusicPlayer';
 import { MysteryGifts } from './components/MysteryGifts';
 import { SnowGarlandDivider } from './components/SnowGarlandDivider';
@@ -66,35 +67,40 @@ export default function App() {
   };
 
   return (
-    <div ref={mainRef} className="relative min-h-[100dvh] w-full bg-[#071426] text-[#FFFDF7]">
+    <div ref={mainRef} className="relative min-h-[100dvh] w-full bg-[#040A18] text-[#FFFDF7]">
       {/* Fixed Snow Bokeh, Twinkling Stars & Floating Golden Embers */}
       <AtmosphereOverlay />
 
       <main>
         <HeroWonderland onExploreClick={handleOpenGiftJourney} />
 
-        <SnowGarlandDivider showLights />
+        {/* Continuous Multi-Zone Winter Backdrop (Aurora -> Crimson Hearth -> Champagne Gold) */}
+        <div className="relative overflow-hidden bg-[linear-gradient(180deg,#040A18_0%,#07182E_24%,#160B15_56%,#091628_86%,#040A14_100%)]">
+          <LowerWonderlandBackdrop />
 
-        <div className="gsap-section-reveal relative z-30">
-          <ChristmasCountdown />
-        </div>
+          <SnowGarlandDivider showLights tone="aurora" />
 
-        <SnowGarlandDivider showLights={false} />
+          <div className="gsap-section-reveal relative z-30">
+            <ChristmasCountdown />
+          </div>
 
-        <div className="relative z-30">
-          <SnowGlobesShowcase />
-        </div>
+          <SnowGarlandDivider showLights={false} tone="aurora" />
 
-        <SnowGarlandDivider showLights />
+          <div className="relative z-30">
+            <SnowGlobesShowcase />
+          </div>
 
-        <div className="gsap-section-reveal relative z-30">
-          <ChristmasWishes />
-        </div>
+          <SnowGarlandDivider showLights tone="crimson" />
 
-        <SnowGarlandDivider showLights={false} />
+          <div className="gsap-section-reveal relative z-30">
+            <ChristmasWishes />
+          </div>
 
-        <div className="relative z-30">
-          <MysteryGifts />
+          <SnowGarlandDivider showLights={false} tone="gold" />
+
+          <div className="relative z-30">
+            <MysteryGifts />
+          </div>
         </div>
       </main>
 

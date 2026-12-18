@@ -31,6 +31,11 @@ export function HeroWonderland({ onExploreClick }: HeroWonderlandProps) {
   const [sceneReady, setSceneReady] = useState<boolean>(() => !canUseWebGL || reducedMotion);
   const [openedGiftIds, setOpenedGiftIds] = useState<string[]>([]);
   const [selectedGiftId, setSelectedGiftId] = useState<string | null>(null);
+  const openedGiftIdsRef = useRef<string[]>([]);
+  openedGiftIdsRef.current = openedGiftIds;
+  const selectedGiftIdRef = useRef<string | null>(null);
+  selectedGiftIdRef.current = selectedGiftId;
+  const nextGiftIndexRef = useRef(0);
 
   const textReady = sceneReady || contextLost || !canUseWebGL || reducedMotion;
 
@@ -49,28 +54,35 @@ export function HeroWonderland({ onExploreClick }: HeroWonderlandProps) {
     [selectedGiftId]
   );
 
-  const handleToggleGift = (gift: HeroTreeGiftSpec) => {
-    const isClosing = openedGiftIds.includes(gift.id);
+  const handleToggleGift = useCallback((gift: HeroTreeGiftSpec) => {
+    const isClosing = openedGiftIdsRef.current.includes(gift.id);
     setOpenedGiftIds((prev) =>
       prev.includes(gift.id) ? prev.filter((id) => id !== gift.id) : [...prev, gift.id]
     );
     setSelectedGiftId((prevSelected) =>
       isClosing && prevSelected === gift.id ? null : gift.id
     );
-  };
+  }, []);
+
+  const handleContextLost = useCallback(() => {
+    setContextLost(true);
+  }, []);
+
+  const handleCloseGiftLetter = useCallback(() => {
+    const closingId = selectedGiftIdRef.current;
+    christmasAudio.playChime('card');
+    if (closingId) {
+      setOpenedGiftIds((prev) => prev.filter((id) => id !== closingId));
+    }
+    setSelectedGiftId(null);
+  }, []);
 
   const handleOpenNextTreeGift = () => {
-    const nextClosed = ALL_HERO_TREE_GIFTS.find((g) => !openedGiftIds.includes(g.id));
-    if (nextClosed) {
-      christmasAudio.playChime('gift');
-      setOpenedGiftIds((prev) => [...prev, nextClosed.id]);
-      setSelectedGiftId(nextClosed.id);
-      return;
-    }
-    // Reset all wrapped boxes cleanly when every gift has been opened
-    christmasAudio.playChime('card');
-    setOpenedGiftIds([]);
-    setSelectedGiftId(null);
+    const gift = ALL_HERO_TREE_GIFTS[nextGiftIndexRef.current % ALL_HERO_TREE_GIFTS.length];
+    nextGiftIndexRef.current = (nextGiftIndexRef.current + 1) % ALL_HERO_TREE_GIFTS.length;
+    christmasAudio.playChime('gift');
+    setOpenedGiftIds([gift.id]);
+    setSelectedGiftId(gift.id);
   };
 
   return (
@@ -91,7 +103,7 @@ export function HeroWonderland({ onExploreClick }: HeroWonderlandProps) {
               openedGiftIds={openedGiftIds}
               selectedGiftId={selectedGiftId}
               onToggleGift={handleToggleGift}
-              onContextLost={() => setContextLost(true)}
+              onContextLost={handleContextLost}
               onSceneReady={handleSceneReady}
             />
           </WebGLErrorBoundary>
@@ -122,19 +134,7 @@ export function HeroWonderland({ onExploreClick }: HeroWonderlandProps) {
         wishVi={selectedGift?.wishVi ?? ''}
         wishEn={selectedGift?.wishEn ?? ''}
         footerMeta="Gửi từ Cây Thông Noel Kỳ Diệu"
-        nextActionLabel={
-          openedGiftIds.length < ALL_HERO_TREE_GIFTS.length
-            ? 'Mở thêm hộp quà khác'
-            : 'Gói lại toàn bộ hộp quà'
-        }
-        resetActionLabel={openedGiftIds.length > 0 ? 'Gói lại' : undefined}
-        onNextAction={handleOpenNextTreeGift}
-        onResetAction={() => {
-          christmasAudio.playChime('card');
-          setOpenedGiftIds([]);
-          setSelectedGiftId(null);
-        }}
-        onClose={() => setSelectedGiftId(null)}
+        onClose={handleCloseGiftLetter}
         closeAriaLabel="Đóng thông điệp hộp quà"
         ariaLabel="Lời chúc từ hộp quà dưới cây thông"
       />
@@ -215,9 +215,7 @@ export function HeroWonderland({ onExploreClick }: HeroWonderlandProps) {
               >
                 <Sparkles className="h-3.5 w-3.5 text-[#D4AF37]" strokeWidth={1.6} />
                 <span>
-                  {openedGiftIds.length < ALL_HERO_TREE_GIFTS.length
-                    ? `Mở quà dưới gốc cây (${openedGiftIds.length}/${ALL_HERO_TREE_GIFTS.length})`
-                    : 'Gói lại tất cả quà'}
+                  Mở quà dưới gốc cây ({openedGiftIds.length}/{ALL_HERO_TREE_GIFTS.length})
                 </span>
               </button>
             </div>

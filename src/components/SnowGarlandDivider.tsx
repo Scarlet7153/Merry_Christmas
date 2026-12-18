@@ -1,5 +1,41 @@
 import { useId } from 'react';
+import { Sparkles } from 'lucide-react';
 import { useReducedMotion } from '../hooks/useReducedMotion';
+
+export type DividerTone = 'aurora' | 'crimson' | 'gold';
+
+const TONE_PALETTE: Record<
+  DividerTone,
+  {
+    seam: string;
+    ridgeTop: string;
+    ambientGlow: string;
+    crestBorder: string;
+    crestText: string;
+  }
+> = {
+  aurora: {
+    seam: 'via-[#93C5FD]/45',
+    ridgeTop: '#E6F2FF',
+    ambientGlow: 'bg-[radial-gradient(ellipse_at_center,rgba(56,189,248,0.14),rgba(212,175,55,0.08)_48%,transparent_75%)]',
+    crestBorder: 'border-[#93C5FD]/45 bg-[#081A30]',
+    crestText: 'text-[#BAE6FD]',
+  },
+  crimson: {
+    seam: 'via-[#FCA5A5]/45',
+    ridgeTop: '#FFE9E6',
+    ambientGlow: 'bg-[radial-gradient(ellipse_at_center,rgba(185,28,28,0.16),rgba(212,175,55,0.09)_48%,transparent_75%)]',
+    crestBorder: 'border-[#F6E29D]/55 bg-[#2A0911]',
+    crestText: 'text-[#FDE68A]',
+  },
+  gold: {
+    seam: 'via-[#D4AF37]/60',
+    ridgeTop: '#FFFDF7',
+    ambientGlow: 'bg-[radial-gradient(ellipse_at_center,rgba(212,175,55,0.16),rgba(6,78,59,0.08)_48%,transparent_75%)]',
+    crestBorder: 'border-[#D4AF37]/60 bg-[#101C2E]',
+    crestText: 'text-[#FFE8A3]',
+  },
+};
 
 const BULBS = [
   { x: 55, y: 24, color: '#F6E29D', delay: '0s' },
@@ -19,30 +55,48 @@ const BULBS = [
 
 interface SnowGarlandDividerProps {
   showLights?: boolean;
+  tone?: DividerTone;
 }
 
 /**
- * Architectural snow-accumulation ledge with twinkling European fairy lights.
+ * Architectural snow-accumulation ledge and section-mood connector
+ * with glowing star crest and twinkling European fairy lights.
  */
-export function SnowGarlandDivider({ showLights = true }: SnowGarlandDividerProps) {
+export function SnowGarlandDivider({
+  showLights = true,
+  tone = 'gold',
+}: SnowGarlandDividerProps) {
   const reducedMotion = useReducedMotion();
   const ridgeGradId = useId();
+  const palette = TONE_PALETTE[tone];
 
   return (
-    <div aria-hidden="true" className="relative z-10 w-full select-none overflow-hidden py-2">
-      {/* Subtle golden seam */}
-      <div className="mx-auto h-px max-w-6xl bg-gradient-to-r from-transparent via-[#D4AF37]/45 to-transparent" />
+    <div aria-hidden="true" className="relative z-20 w-full select-none overflow-hidden py-3">
+      {/* Soft radial atmosphere bridge between adjacent section color moods */}
+      <div
+        className={`pointer-events-none absolute left-1/2 top-1/2 h-24 w-[min(90vw,780px)] -translate-x-1/2 -translate-y-1/2 ${palette.ambientGlow}`}
+      />
+
+      {/* Tone-matched golden hairline seam with centered star ornament */}
+      <div className="relative mx-auto flex max-w-6xl items-center justify-center px-4">
+        <div className={`h-px w-full bg-gradient-to-r from-transparent ${palette.seam} to-transparent`} />
+        <span
+          className={`absolute flex h-6 w-6 items-center justify-center rounded-full border ${palette.crestBorder} ${palette.crestText} shadow-[0_0_14px_rgba(212,175,55,0.28)]`}
+        >
+          <Sparkles className="h-3 w-3" strokeWidth={1.6} />
+        </span>
+      </div>
 
       {/* Delicate snow accumulation ridge */}
       <svg
         viewBox="0 0 1200 48"
         preserveAspectRatio="none"
-        className="mx-auto block h-8 w-full max-w-7xl opacity-85"
+        className="mx-auto mt-1 block h-8 w-full max-w-7xl opacity-80"
       >
         <defs>
           <linearGradient id={ridgeGradId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#FFFDF7" stopOpacity="0.22" />
-            <stop offset="100%" stopColor="#FFFDF7" stopOpacity="0" />
+            <stop offset="0%" stopColor={palette.ridgeTop} stopOpacity="0.2" />
+            <stop offset="100%" stopColor={palette.ridgeTop} stopOpacity="0" />
           </linearGradient>
         </defs>
         <path
@@ -60,7 +114,7 @@ export function SnowGarlandDivider({ showLights = true }: SnowGarlandDividerProp
           <path
             d="M0,14 Q195,52 400,20 T800,20 T1200,16"
             fill="none"
-            stroke="rgba(212, 175, 55, 0.38)"
+            stroke="rgba(212, 175, 55, 0.42)"
             strokeWidth="1.6"
           />
           {BULBS.map((bulb, index) => (
@@ -78,25 +132,19 @@ export function SnowGarlandDivider({ showLights = true }: SnowGarlandDividerProp
                 cy={bulb.y + 4}
                 r="10"
                 fill={bulb.color}
-                opacity={reducedMotion ? 0.18 : 0.22}
+                opacity={reducedMotion ? 0.18 : 0.24}
               >
                 {!reducedMotion && (
                   <animate
                     attributeName="opacity"
-                    values="0.12;0.34;0.12"
+                    values="0.12;0.36;0.12"
                     dur="2.8s"
                     begin={bulb.delay}
                     repeatCount="indefinite"
                   />
                 )}
               </circle>
-              <ellipse
-                cx={bulb.x}
-                cy={bulb.y + 4}
-                rx="3.4"
-                ry="5"
-                fill={bulb.color}
-              >
+              <ellipse cx={bulb.x} cy={bulb.y + 4} rx="3.4" ry="5" fill={bulb.color}>
                 {!reducedMotion && (
                   <animate
                     attributeName="opacity"

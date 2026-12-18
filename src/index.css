@@ -131,9 +131,47 @@ body {
     transparent 80%
   );
 }
+/* Subtle sparkling star pulse for Countdown & decorative glints */
+@keyframes countdownSparkle {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.82);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+}
+
+.animate-sparkle-pulse {
+  animation: countdownSparkle 3.2s ease-in-out infinite;
+}
+
+@keyframes sheenSweep {
+  0%,
+  65% {
+    transform: translateX(-140%) skewX(-18deg);
+    opacity: 0;
+  }
+  78% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateX(240%) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+.animate-sheen-sweep {
+  animation: sheenSweep 6.5s ease-in-out infinite;
+}
+
 :root[data-motion-override='static'] .text-gold-foil,
 :root[data-motion-override='static'] .cta-gold-border::before,
 :root[data-motion-override='static'] .animate-slow-spin,
-:root[data-motion-override='static'] .aurora-ribbon {
+:root[data-motion-override='static'] .aurora-ribbon,
+:root[data-motion-override='static'] .animate-sparkle-pulse,
+:root[data-motion-override='static'] .animate-sheen-sweep {
   animation: none !important;
 }

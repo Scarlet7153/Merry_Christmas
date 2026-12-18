@@ -30,6 +30,16 @@ interface GoldEmber {
   alpha: number;
 }
 
+interface FestiveEdgeBokeh {
+  xNorm: number;
+  y: number;
+  size: number;
+  speedY: number;
+  phase: number;
+  alpha: number;
+  paletteIndex: 0 | 1 | 2;
+}
+
 function createBokehSprite(innerColor: string, midColor: string, outerColor: string) {
   const sprite = document.createElement('canvas');
   sprite.width = 48;
@@ -74,6 +84,23 @@ export function AtmosphereOverlay() {
       'rgba(212, 175, 55, 0.45)',
       'rgba(212, 175, 55, 0)'
     );
+    const ambientBokehSprites = [
+      createBokehSprite(
+        'rgba(246, 226, 157, 0.55)',
+        'rgba(212, 175, 55, 0.2)',
+        'rgba(212, 175, 55, 0)'
+      ),
+      createBokehSprite(
+        'rgba(248, 113, 113, 0.45)',
+        'rgba(153, 27, 27, 0.18)',
+        'rgba(153, 27, 27, 0)'
+      ),
+      createBokehSprite(
+        'rgba(110, 231, 183, 0.45)',
+        'rgba(6, 78, 59, 0.18)',
+        'rgba(6, 78, 59, 0)'
+      ),
+    ];
 
     let width = window.innerWidth;
     let height = window.innerHeight;
@@ -145,6 +172,20 @@ export function AtmosphereOverlay() {
       phase: Math.random() * Math.PI * 2,
       alpha: 0.2 + Math.random() * 0.4,
     }));
+
+    const edgeBokeh: FestiveEdgeBokeh[] = Array.from({ length: isMobile ? 4 : 8 }, (_, idx) => {
+      const onLeft = idx % 2 === 0;
+      const bandOffset = Math.random() * 0.16;
+      return {
+        xNorm: onLeft ? 0.02 + bandOffset : 0.82 + bandOffset,
+        y: Math.random() * height,
+        size: isMobile ? 48 + Math.random() * 36 : 64 + Math.random() * 52,
+        speedY: 5 + Math.random() * 8,
+        phase: Math.random() * Math.PI * 2,
+        alpha: 0.12 + Math.random() * 0.1,
+        paletteIndex: (idx % 3) as 0 | 1 | 2,
+      };
+    });
 
     resize();
 
@@ -232,6 +273,29 @@ export function AtmosphereOverlay() {
         const drawSize = e.r * 4.4;
         ctx.globalAlpha = pulse;
         ctx.drawImage(goldSprite, ex - drawSize * 0.5, ey - drawSize * 0.5, drawSize, drawSize);
+      }
+
+      // Soft festive edge bokeh orbs framing wide viewports behind z-30 content
+      for (const orb of edgeBokeh) {
+        if (!freezeParticles) {
+          orb.y -= orb.speedY * dt * speedMultiplier;
+          if (orb.y < -orb.size) {
+            orb.y = height + orb.size;
+          }
+        }
+        const ox = orb.xNorm * width + parallaxX * 0.35;
+        const oy = orb.y + parallaxY * 0.3;
+        const pulse = freezeParticles
+          ? orb.alpha
+          : orb.alpha * (0.65 + 0.35 * Math.sin(elapsed * 0.9 * speedMultiplier + orb.phase));
+        ctx.globalAlpha = pulse;
+        ctx.drawImage(
+          ambientBokehSprites[orb.paletteIndex],
+          ox - orb.size * 0.5,
+          oy - orb.size * 0.5,
+          orb.size,
+          orb.size
+        );
       }
 
       ctx.globalAlpha = 1;

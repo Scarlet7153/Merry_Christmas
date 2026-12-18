@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Sparkles } from '@react-three/drei';
 import * as THREE from 'three';
@@ -65,6 +65,7 @@ function BurstParticles({
   const pointsRef = useRef<THREE.Points | null>(null);
   const ageRef = useRef(0);
   const wasActive = useRef(false);
+  const prewarmedRef = useRef(false);
 
   const count = 56;
   const { velocities, positions, colors } = useMemo(() => {
@@ -107,6 +108,12 @@ function BurstParticles({
     wasActive.current = active;
 
     if (!active || reducedMotion) {
+      if (!prewarmedRef.current) {
+        prewarmedRef.current = true;
+        pointsRef.current.visible = true;
+        (pointsRef.current.material as THREE.PointsMaterial).opacity = 0;
+        return;
+      }
       pointsRef.current.visible = false;
       return;
     }
@@ -149,7 +156,7 @@ function BurstParticles({
         size={0.14}
         vertexColors
         transparent
-        opacity={1}
+        opacity={0}
         depthWrite={false}
         blending={THREE.AdditiveBlending}
         alphaTest={0.01}
@@ -158,7 +165,7 @@ function BurstParticles({
   );
 }
 
-function InteractiveGiftMesh({
+const InteractiveGiftMesh = memo(function InteractiveGiftMesh({
   gift,
   position,
   isOpen,
@@ -171,6 +178,7 @@ function InteractiveGiftMesh({
   const rootRef = useRef<THREE.Group | null>(null);
   const lidHingeRef = useRef<THREE.Group | null>(null);
   const beamGroupRef = useRef<THREE.Group | null>(null);
+  const beamPrewarmedRef = useRef(false);
   const glowLightRef = useRef<THREE.PointLight | null>(null);
   const hoveredRef = useRef(false);
   const animStateRef = useRef(createGiftAnimState(gift.scale));
@@ -208,7 +216,16 @@ function InteractiveGiftMesh({
     lidHingeRef.current.position.y = next.lidY;
 
     if (beamGroupRef.current) {
-      beamGroupRef.current.visible = next.lightVisible;
+      if (!beamPrewarmedRef.current && !next.lightVisible) {
+        beamPrewarmedRef.current = true;
+        beamGroupRef.current.visible = true;
+        beamGroupRef.current.scale.setScalar(0.0001);
+      } else {
+        beamGroupRef.current.visible = next.lightVisible;
+        if (next.lightVisible) {
+          beamGroupRef.current.scale.setScalar(1);
+        }
+      }
     }
     if (glowLightRef.current) {
       glowLightRef.current.intensity = next.lightIntensity;
@@ -217,29 +234,25 @@ function InteractiveGiftMesh({
 
   const renderBoxMaterial = (isLid = false) =>
     isVelvet ? (
-      <meshPhysicalMaterial
+      <meshStandardMaterial
         color={gift.boxColor}
         bumpMap={textures.velvet.bumpMap}
         bumpScale={0.025}
         roughnessMap={textures.velvet.roughnessMap}
-        roughness={isLid ? 0.78 : 0.84}
-        sheen={0.95}
-        sheenRoughness={0.5}
-        sheenColor="#FFE5C8"
+        roughness={isLid ? 0.72 : 0.78}
+        metalness={0.08}
         emissive={isActive ? gift.boxColor : '#000000'}
         emissiveIntensity={isActive ? 0.22 : 0}
       />
     ) : (
-      <meshPhysicalMaterial
+      <meshStandardMaterial
         color={gift.boxColor}
         roughnessMap={textures.gold.roughnessMap}
         bumpMap={textures.gold.bumpMap}
         bumpScale={0.015}
         roughness={0.18}
-        metalness={0.68}
-        clearcoat={0.95}
-        clearcoatRoughness={0.08}
-        envMapIntensity={1.55}
+        metalness={0.78}
+        envMapIntensity={1.75}
         emissive={isActive ? gift.boxColor : '#000000'}
         emissiveIntensity={isActive ? 0.2 : 0}
       />
@@ -377,7 +390,7 @@ function InteractiveGiftMesh({
       <BurstParticles active={isOpen} accentHex={gift.accentHex} reducedMotion={reducedMotion} />
     </group>
   );
-}
+});
 
 function ResponsiveGiftCamera({
   isMobile,
@@ -406,7 +419,7 @@ function ResponsiveGiftCamera({
  * Interactive WebGL 3D stage displaying 4 realistic PBR velvet & lacquer gift boxes
  * on a frosted snow-stone plinth with volumetric light beams and particle bursts.
  */
-export function GiftBoxScene3D({
+export const GiftBoxScene3D = memo(function GiftBoxScene3D({
   openedIds,
   activeId,
   onSelectGift,
@@ -505,4 +518,4 @@ export function GiftBoxScene3D({
       <CinematicPostProcessing reducedMotion={reducedMotion} />
     </Canvas>
   );
-}
+});

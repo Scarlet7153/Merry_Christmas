@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useContextLostHandler } from '../../hooks/useContextLostHandler';
@@ -916,7 +916,82 @@ function FirstFrameReveal({ onReady }: { onReady?: () => void }) {
  * illuminated stone castle, alpine Christmas village, instanced pine forest, monumental tree,
  * volumetric light shafts, physical materials, and lightweight golden halation bloom.
  */
-export function HeroScene3D({
+const HeroStaticBackdropWorld = memo(function HeroStaticBackdropWorld({
+  isMobile,
+  reducedMotion,
+  ambientGlow,
+}: {
+  isMobile: boolean;
+  reducedMotion: boolean;
+  ambientGlow: boolean;
+}) {
+  return (
+    <>
+      <NightSkyWonderland isMobile={isMobile} reducedMotion={reducedMotion} />
+      <CinematicEnvironment intensity={1.1} />
+
+      {/* Cool Midnight Moonlight Key vs Warm Practical Fill */}
+      <ambientLight intensity={0.28} color="#7DA3D6" />
+      <directionalLight
+        position={[-10, 14, 10]}
+        intensity={1.35}
+        color="#CFE2FF"
+        castShadow
+        shadow-mapSize-width={512}
+        shadow-mapSize-height={512}
+      />
+      <pointLight position={[0, 1.2, 4.5]} intensity={1.9} color="#FFCF78" distance={16} decay={2} />
+      <pointLight position={[-5.2, -0.4, -4.2]} intensity={2.4} color="#FFB84D" distance={14} decay={2} />
+
+      <AlpineTerrainAndPlaza />
+      <HeroLeftVillageDetails />
+      <IlluminatedCastle />
+
+      {VILLAGE_CHALETS.map((chalet, idx) => (
+        <AlpineChalet
+          key={idx}
+          position={chalet.pos}
+          rotationY={chalet.rot}
+          scale={chalet.scale}
+        />
+      ))}
+
+      {STREET_LAMPS.map((pos, idx) => (
+        <WroughtIronLamp key={idx} position={pos} />
+      ))}
+
+      <OrganicPineForest />
+
+      <MagicalChristmasTree
+        isMobile={isMobile}
+        reducedMotion={reducedMotion}
+        ambientGlow={ambientGlow}
+      />
+      <SkiingSnowman3D
+        isMobile={isMobile}
+        reducedMotion={reducedMotion}
+        ambientGlow={ambientGlow}
+      />
+      <RealisticSnowParticles
+        isMobile={isMobile}
+        reducedMotion={reducedMotion}
+        ambientGlow={ambientGlow}
+      />
+      <DiagonalWindSnow
+        isMobile={isMobile}
+        reducedMotion={reducedMotion}
+        ambientGlow={ambientGlow}
+      />
+      <ShootingStarsBackdrop reducedMotion={reducedMotion} />
+
+      <CinematicCameraRig reducedMotion={reducedMotion} isMobile={isMobile} />
+      <StaticShadowBaker />
+      <CinematicPostProcessing reducedMotion={reducedMotion && !ambientGlow} />
+    </>
+  );
+});
+
+export const HeroScene3D = memo(function HeroScene3D({
   inView,
   reducedMotion,
   ambientGlow = !reducedMotion,
@@ -962,72 +1037,18 @@ export function HeroScene3D({
       <color attach="background" args={['#040A18']} />
       <fogExp2 attach="fog" args={['#071526', 0.032]} />
 
-      <NightSkyWonderland isMobile={isMobile} reducedMotion={reducedMotion} />
-      <CinematicEnvironment intensity={1.1} />
-
-      {/* Cool Midnight Moonlight Key vs Warm Practical Fill */}
-      <ambientLight intensity={0.28} color="#7DA3D6" />
-      <directionalLight
-        position={[-10, 14, 10]}
-        intensity={1.35}
-        color="#CFE2FF"
-        castShadow
-        shadow-mapSize-width={512}
-        shadow-mapSize-height={512}
-      />
-      <pointLight position={[0, 1.2, 4.5]} intensity={1.9} color="#FFCF78" distance={16} decay={2} />
-      <pointLight position={[-5.2, -0.4, -4.2]} intensity={2.4} color="#FFB84D" distance={14} decay={2} />
-
-      <AlpineTerrainAndPlaza />
-      <HeroLeftVillageDetails />
-      <IlluminatedCastle />
-
-      {VILLAGE_CHALETS.map((chalet, idx) => (
-        <AlpineChalet
-          key={idx}
-          position={chalet.pos}
-          rotationY={chalet.rot}
-          scale={chalet.scale}
-        />
-      ))}
-
-      {STREET_LAMPS.map((pos, idx) => (
-        <WroughtIronLamp key={idx} position={pos} />
-      ))}
-
-      <OrganicPineForest />
-
-      <MagicalChristmasTree
+      <HeroStaticBackdropWorld
         isMobile={isMobile}
         reducedMotion={reducedMotion}
         ambientGlow={ambientGlow}
       />
+
       <HeroBaseGifts
         openedIds={openedGiftIds}
         selectedGiftId={selectedGiftId}
         reducedMotion={reducedMotion}
         onToggleGift={onToggleGift}
       />
-      <SkiingSnowman3D
-        isMobile={isMobile}
-        reducedMotion={reducedMotion}
-        ambientGlow={ambientGlow}
-      />
-      <RealisticSnowParticles
-        isMobile={isMobile}
-        reducedMotion={reducedMotion}
-        ambientGlow={ambientGlow}
-      />
-      <DiagonalWindSnow
-        isMobile={isMobile}
-        reducedMotion={reducedMotion}
-        ambientGlow={ambientGlow}
-      />
-      <ShootingStarsBackdrop reducedMotion={reducedMotion} />
-
-      <CinematicCameraRig reducedMotion={reducedMotion} isMobile={isMobile} />
-      <StaticShadowBaker />
-      <CinematicPostProcessing reducedMotion={reducedMotion && !ambientGlow} />
     </Canvas>
   );
-}
+});
