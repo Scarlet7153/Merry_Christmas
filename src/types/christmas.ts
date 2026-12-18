@@ -54,4 +54,5 @@ export interface SnowGlobeData {
   descriptionVi: string;
   quoteEn: string;
   position: [number, number, number];
+  azimuthAngle: number;
 }

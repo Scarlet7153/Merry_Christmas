@@ -2,7 +2,6 @@ import { useId } from 'react';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 
 const SIDE_CONSTELLATION_NODES = [
-  // Left outer flank constellation
   { x: 52, y: 80, r: 2.6, delay: '0s' },
   { x: 96, y: 185, r: 2.0, delay: '0.7s' },
   { x: 40, y: 310, r: 3.1, delay: '1.3s' },
@@ -12,10 +11,9 @@ const SIDE_CONSTELLATION_NODES = [
 ] as const;
 
 /**
- * Multi-zone luxury atmospheric backdrop spanning all sections below the 3D Hero:
- * blends Aurora Teal/Sapphire -> Crimson Velvet Hearth -> Champagne Gold Clearing,
- * paired with subtle diagonal stage spotlights, golden flank constellations, and
- * layered alpine pine & snowy mountain silhouettes at zero blur-filter cost.
+ * Multi-zone seamless atmospheric backdrop spanning all sections below the 3D Hero:
+ * uses one continuous gradient canvas (never clipped inside sub-boxes) so color moods,
+ * diagonal stage spotlights, constellations, and alpine silhouettes blend seamlessly.
  */
 export function LowerWonderlandBackdrop() {
   const reducedMotion = useReducedMotion();
@@ -27,31 +25,37 @@ export function LowerWonderlandBackdrop() {
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 z-0 select-none overflow-hidden"
     >
-      {/* 1. Continuous Temperature-Mapped Color Mood Journey */}
-      {/* Zone A (Countdown + Snow Globes): Midnight Sapphire & Northern Aurora */}
+      {/* 1. Unified Continuous Multi-Zone Color Field (zero sub-container seams) */}
       <div
-        className="absolute inset-x-0 top-[2%] h-[36%] bg-[radial-gradient(ellipse_78%_55%_at_18%_30%,rgba(16,86,112,0.34),transparent_70%),radial-gradient(ellipse_72%_52%_at_84%_48%,rgba(6,95,70,0.26),transparent_68%),radial-gradient(ellipse_62%_42%_at_50%_18%,rgba(212,175,55,0.16),transparent_70%)]"
+        className="absolute inset-0"
+        style={{
+          backgroundImage: [
+            'radial-gradient(ellipse 68% 15% at 18% 14%, rgba(16, 86, 118, 0.30), transparent 72%)',
+            'radial-gradient(ellipse 64% 15% at 82% 22%, rgba(6, 95, 70, 0.24), transparent 72%)',
+            'radial-gradient(ellipse 56% 12% at 50% 10%, rgba(212, 175, 55, 0.14), transparent 72%)',
+            'radial-gradient(ellipse 66% 16% at 16% 48%, rgba(139, 0, 0, 0.26), transparent 74%)',
+            'radial-gradient(ellipse 66% 16% at 84% 55%, rgba(168, 28, 36, 0.22), transparent 74%)',
+            'radial-gradient(ellipse 58% 14% at 50% 52%, rgba(212, 175, 55, 0.12), transparent 74%)',
+            'radial-gradient(ellipse 64% 15% at 22% 80%, rgba(6, 78, 59, 0.24), transparent 74%)',
+            'radial-gradient(ellipse 68% 15% at 80% 84%, rgba(212, 175, 55, 0.16), transparent 74%)',
+            'radial-gradient(ellipse 58% 14% at 50% 90%, rgba(139, 0, 0, 0.16), transparent 74%)',
+          ].join(', '),
+          maskImage:
+            'linear-gradient(to bottom, transparent 0%, black 7%, black 93%, transparent 100%)',
+          WebkitMaskImage:
+            'linear-gradient(to bottom, transparent 0%, black 7%, black 93%, transparent 100%)',
+        }}
       />
 
-      {/* Zone B (Christmas Wishes): Warm Royal Crimson Velvet & Candlelight Amber */}
-      <div
-        className="absolute inset-x-0 top-[34%] h-[36%] bg-[radial-gradient(ellipse_75%_54%_at_16%_42%,rgba(139,0,0,0.32),transparent_72%),radial-gradient(ellipse_74%_54%_at_86%_56%,rgba(168,28,36,0.26),transparent_70%),radial-gradient(ellipse_66%_45%_at_50%_50%,rgba(212,175,55,0.14),transparent_72%)]"
-      />
-
-      {/* Zone C (Mystery Gifts -> Finale): Emerald & Champagne Gold Spotlight Clearing */}
-      <div
-        className="absolute inset-x-0 top-[66%] h-[34%] bg-[radial-gradient(ellipse_72%_55%_at_20%_45%,rgba(6,78,59,0.28),transparent_72%),radial-gradient(ellipse_76%_56%_at_82%_40%,rgba(212,175,55,0.2),transparent_70%),radial-gradient(ellipse_65%_50%_at_50%_68%,rgba(139,0,0,0.22),transparent_74%)]"
-      />
-
-      {/* 2. Subtle Diagonal Gallery Stage Spotlights (pure CSS linear gradients, zero blur) */}
-      <div className="absolute -left-24 top-[14%] h-[520px] w-[340px] -rotate-[18deg] bg-[linear-gradient(180deg,rgba(246,226,157,0.09)_0%,rgba(147,197,253,0.04)_48%,transparent_88%)]" />
-      <div className="absolute -right-24 top-[42%] h-[540px] w-[360px] rotate-[16deg] bg-[linear-gradient(180deg,rgba(255,212,140,0.09)_0%,rgba(220,38,38,0.05)_48%,transparent_88%)]" />
-      <div className="absolute -left-16 top-[72%] h-[460px] w-[320px] -rotate-[14deg] bg-[linear-gradient(180deg,rgba(246,226,157,0.08)_0%,rgba(16,185,129,0.04)_45%,transparent_88%)]" />
+      {/* 2. Softly Feathered Diagonal Gallery Stage Spotlights (fade both top & bottom) */}
+      <div className="absolute -left-24 top-[14%] h-[520px] w-[340px] -rotate-[18deg] bg-[linear-gradient(180deg,transparent_0%,rgba(246,226,157,0.07)_26%,rgba(147,197,253,0.035)_58%,transparent_94%)]" />
+      <div className="absolute -right-24 top-[42%] h-[540px] w-[360px] rotate-[16deg] bg-[linear-gradient(180deg,transparent_0%,rgba(255,212,140,0.07)_28%,rgba(220,38,38,0.04)_58%,transparent_94%)]" />
+      <div className="absolute -left-16 top-[72%] h-[460px] w-[320px] -rotate-[14deg] bg-[linear-gradient(180deg,transparent_0%,rgba(246,226,157,0.065)_28%,rgba(16,185,129,0.035)_58%,transparent_94%)]" />
 
       {/* 3. Celestial Golden Constellation Flanks on Wide Screens */}
       <svg
         viewBox="0 0 140 760"
-        className="absolute left-2 top-[8%] hidden h-[72%] w-32 opacity-40 xl:block"
+        className="absolute left-2 top-[10%] hidden h-[72%] w-32 opacity-40 xl:block"
       >
         <polyline
           points="52,80 96,185 40,310 88,440 48,580 92,715"
@@ -105,15 +109,15 @@ export function LowerWonderlandBackdrop() {
       <svg
         viewBox="0 0 1440 220"
         preserveAspectRatio="none"
-        className="absolute inset-x-0 top-[30%] h-40 w-full opacity-75 sm:h-52"
+        className="absolute inset-x-0 top-[30%] h-40 w-full opacity-70 sm:h-52"
       >
         <defs>
           <linearGradient id={backId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#122B4B" stopOpacity="0.6" />
+            <stop offset="0%" stopColor="#122B4B" stopOpacity="0.55" />
             <stop offset="100%" stopColor="#071426" stopOpacity="0" />
           </linearGradient>
           <linearGradient id={frontId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#0B1B32" stopOpacity="0.85" />
+            <stop offset="0%" stopColor="#0B1B32" stopOpacity="0.8" />
             <stop offset="100%" stopColor="#071426" stopOpacity="0" />
           </linearGradient>
         </defs>
@@ -128,7 +132,7 @@ export function LowerWonderlandBackdrop() {
         <path
           d="M0,150 L110,92 L220,126 L360,64 L520,122 L680,78 L840,128 L1010,60 L1180,118 L1310,82 L1440,136"
           fill="none"
-          stroke="rgba(220, 236, 255, 0.16)"
+          stroke="rgba(220, 236, 255, 0.14)"
           strokeWidth="1.5"
         />
       </svg>
@@ -137,7 +141,7 @@ export function LowerWonderlandBackdrop() {
       <svg
         viewBox="0 0 1440 200"
         preserveAspectRatio="none"
-        className="absolute inset-x-0 bottom-[6%] h-36 w-full opacity-70 sm:h-48"
+        className="absolute inset-x-0 bottom-[6%] h-36 w-full opacity-65 sm:h-48"
       >
         <path
           d="M0,200 L0,120 L38,70 L76,120 L118,52 L162,126 L210,82 L252,148 L360,172 L1080,172 L1190,138 L1238,68 L1282,128 L1328,54 L1375,122 L1412,84 L1440,124 L1440,200 Z"
@@ -146,7 +150,7 @@ export function LowerWonderlandBackdrop() {
         <path
           d="M0,120 L38,70 L76,120 L118,52 L162,126 M1238,68 L1282,128 L1328,54 L1375,122"
           fill="none"
-          stroke="rgba(212, 175, 55, 0.22)"
+          stroke="rgba(212, 175, 55, 0.2)"
           strokeWidth="1.2"
         />
       </svg>

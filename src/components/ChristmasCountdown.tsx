@@ -69,11 +69,23 @@ const SPARKLE_POSITIONS = [
   { top: '14%', right: '25%', size: 'h-2.5 w-2.5', delay: '2.5s' },
 ] as const;
 
-const FAIRY_BULB_COLORS = [
-  'bg-[#FF6B6B] shadow-[0_0_8px_rgba(255,107,107,0.9)]',
-  'bg-[#FFE082] shadow-[0_0_8px_rgba(255,224,130,0.95)]',
-  'bg-[#6EE7B7] shadow-[0_0_8px_rgba(110,231,183,0.9)]',
-  'bg-[#FFFDF7] shadow-[0_0_8px_rgba(255,253,247,0.95)]',
+const FAIRY_BULB_SPECS = [
+  {
+    core: 'bg-[#FFF5F5]',
+    halo: 'bg-[radial-gradient(circle,rgba(255,107,107,0.85),rgba(225,29,72,0.35)_45%,transparent_72%)]',
+  },
+  {
+    core: 'bg-[#FFFBEB]',
+    halo: 'bg-[radial-gradient(circle,rgba(255,224,130,0.9),rgba(212,175,55,0.35)_45%,transparent_72%)]',
+  },
+  {
+    core: 'bg-[#ECFDF5]',
+    halo: 'bg-[radial-gradient(circle,rgba(110,231,183,0.85),rgba(16,185,129,0.32)_45%,transparent_72%)]',
+  },
+  {
+    core: 'bg-[#FFFFFF]',
+    halo: 'bg-[radial-gradient(circle,rgba(255,253,247,0.92),rgba(246,226,157,0.35)_45%,transparent_72%)]',
+  },
 ] as const;
 
 function padTwo(num: number): string {
@@ -244,12 +256,12 @@ export function ChristmasCountdown() {
     <section
       id="countdown"
       aria-label="Christmas Countdown"
-      className="relative z-30 mx-auto max-w-6xl overflow-hidden px-5 py-20 sm:px-8 sm:py-28"
+      className="relative z-30 mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-24"
     >
       {/* Dazzling Ambient Starlight, Crimson & Gold Radial Backlight */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 h-[460px] w-[min(92vw,860px)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(212,175,55,0.18)_0%,rgba(139,0,0,0.12)_38%,rgba(6,78,59,0.1)_60%,transparent_76%)]"
+        className="pointer-events-none absolute left-1/2 top-1/2 h-[540px] w-[min(96vw,960px)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(212,175,55,0.16)_0%,rgba(139,0,0,0.10)_35%,rgba(6,78,59,0.08)_54%,transparent_70%)]"
       />
 
       {/* Celestial Horology Orbit Ring Motif */}
@@ -345,16 +357,20 @@ export function ChristmasCountdown() {
           {/* Top Garland Fairy Wire Connecting Ornament Clocks */}
           <div
             aria-hidden="true"
-            className="pointer-events-none mb-2 hidden items-center justify-around px-10 sm:flex"
+            className="pointer-events-none relative mb-3 hidden items-center justify-around px-10 sm:flex"
           >
-            {FAIRY_BULB_COLORS.concat(FAIRY_BULB_COLORS).map((bulbClass, i) => (
+            <span className="pointer-events-none absolute inset-x-10 top-1/2 h-px bg-gradient-to-r from-transparent via-[#D4AF37]/45 to-transparent" />
+            {FAIRY_BULB_SPECS.concat(FAIRY_BULB_SPECS).map((bulb, i) => (
               <span
                 key={i}
-                style={{ animationDelay: `${i * 0.35}s` }}
-                className={`h-2 w-2 rounded-full ${bulbClass} ${
+                style={{ animationDelay: `${i * 0.28}s` }}
+                className={`relative flex h-6 w-6 items-center justify-center ${
                   reducedMotion ? '' : 'animate-sparkle-pulse'
                 }`}
-              />
+              >
+                <span className={`absolute inset-0 rounded-full ${bulb.halo}`} />
+                <span className={`relative h-2 w-2 rounded-full ${bulb.core}`} />
+              </span>
             ))}
           </div>
 

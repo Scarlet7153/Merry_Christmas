@@ -21,6 +21,7 @@ describe('LowerWonderlandBackdrop & SnowGarlandDivider', () => {
 
     expect(cAurora.firstElementChild).toHaveAttribute('aria-hidden', 'true');
     expect(cCrimson.querySelectorAll('ellipse').length).toBeGreaterThan(0);
+    expect(cCrimson.querySelectorAll('radialGradient').length).toBe(4);
     expect(cGold.querySelectorAll('ellipse').length).toBe(0);
   });
 });

@@ -75,10 +75,12 @@ export default function App() {
         <HeroWonderland onExploreClick={handleOpenGiftJourney} />
 
         {/* Continuous Multi-Zone Winter Backdrop (Aurora -> Crimson Hearth -> Champagne Gold) */}
-        <div className="relative overflow-hidden bg-[linear-gradient(180deg,#040A18_0%,#07182E_24%,#160B15_56%,#091628_86%,#040A14_100%)]">
+        <div className="relative overflow-hidden bg-[linear-gradient(180deg,#040B1A_0%,#07182E_22%,#150B15_56%,#091628_84%,#050E1C_100%)]">
           <LowerWonderlandBackdrop />
 
-          <SnowGarlandDivider showLights tone="aurora" />
+          <div className="relative z-20 pt-3">
+            <SnowGarlandDivider showLights tone="aurora" />
+          </div>
 
           <div className="gsap-section-reveal relative z-30">
             <ChristmasCountdown />

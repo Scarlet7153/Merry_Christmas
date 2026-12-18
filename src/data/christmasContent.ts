@@ -165,34 +165,37 @@ export const SNOW_GLOBES: SnowGlobeData[] = [
   {
     id: 'globe-village',
     sceneType: 'village',
-    editionLabel: 'Crystal Sphere I',
+    editionLabel: 'Góc Nhìn I · 120°',
     titleEn: 'Alpine Village Hearth',
     titleVi: 'Ngôi Làng Đêm Tuyết',
     descriptionVi:
-      'Ngôi nhà gỗ mái tuyết với khung cửa sổ ánh vàng ấm áp, ống khói đá và hàng thông phủ sương lặng lẽ trong quả cầu pha lê.',
+      'Ngôi nhà gỗ mái tuyết với ống khói tỏa khói ấm, cửa sổ phát sáng, người tuyết nhỏ và hàng thông phủ sương ở sườn đông của quả cầu pha lê.',
     quoteEn: 'Warm hearthlight glowing softly beneath midnight snow.',
     position: [-2.85, 0, 0.25],
+    azimuthAngle: (Math.PI * 2) / 3,
   },
   {
     id: 'globe-castle',
     sceneType: 'castle',
-    editionLabel: 'Crystal Sphere II',
+    editionLabel: 'Góc Nhìn II · 0°',
     titleEn: 'Moonlit Starlight Castle',
     titleVi: 'Lâu Đài Ánh Trăng',
     descriptionVi:
-      'Tòa lâu đài đá trên triền núi tuyết với tháp nhọn phủ băng, cây cầu vòm và mặt hồ đóng băng phản chiếu ánh đèn vàng.',
+      'Tòa lâu đài đá trên đỉnh núi tuyết với tháp nhọn phủ băng, cầu đá vòm và mặt hồ đóng băng lấp lánh hướng chính diện.',
     quoteEn: 'Where winter castles whisper old fairy tales in golden light.',
     position: [0, 0.15, -0.35],
+    azimuthAngle: 0,
   },
   {
     id: 'globe-cathedral',
     sceneType: 'cathedral',
-    editionLabel: 'Crystal Sphere III',
+    editionLabel: 'Góc Nhìn III · 240°',
     titleEn: 'Grand Cathedral Tree',
     titleVi: 'Quảng Trường Cây Thông',
     descriptionVi:
-      'Cây thông Giáng Sinh thu nhỏ rực rỡ giữa quảng trường lát đá cổ điển, thắp sáng bởi đèn đường sắt rèn và những hộp quà nhung.',
+      'Cây thông Giáng Sinh rực rỡ dây kim tuyến vàng xoắn ốc giữa quảng trường lát đá, thắp sáng bởi đèn đường cổ điển và hộp quà nhung.',
     quoteEn: 'A miniature cathedral of evergreen, gold, and quiet wonder.',
     position: [2.85, 0, 0.25],
+    azimuthAngle: -(Math.PI * 2) / 3,
   },
 ];

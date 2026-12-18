@@ -121,8 +121,8 @@ export function HeroWonderland({ onExploreClick }: HeroWonderlandProps) {
       />
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[34vh] bg-gradient-to-t from-[#071426]/90 via-[#071426]/38 to-transparent transition-opacity duration-500 lg:h-[14vh] lg:from-[#071426]/65 lg:via-transparent ${
-          textReady ? 'opacity-100' : 'opacity-0'
+        className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[36vh] bg-gradient-to-t from-[#040B1A] via-[#040B1A]/65 to-transparent transition-opacity duration-500 lg:h-[22vh] lg:from-[#040B1A] lg:via-[#040B1A]/45 ${
+          textReady ? 'opacity-100' : 'opacity-80'
         }`}
       />
 
