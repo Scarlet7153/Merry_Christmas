@@ -17,6 +17,7 @@ import { HeroLeftVillageDetails } from './HeroLeftVillageDetails';
 import { MagicalChristmasTree, createAmbientOccludedBoughGeometry } from './MagicalChristmasTree';
 import { NightSkyWonderland } from './NightSkyWonderland';
 import { ShootingStarsBackdrop } from './ShootingStarsBackdrop';
+import { SantaSleigh3D } from './SantaSleigh3D';
 import { getChristmasPBRTextures, sampleAlpineHeight } from './pbrTextures';
 import {
   BACKGROUND_RIDGE_Z,
@@ -983,6 +984,11 @@ const HeroStaticBackdropWorld = memo(function HeroStaticBackdropWorld({
         ambientGlow={ambientGlow}
       />
       <ShootingStarsBackdrop reducedMotion={reducedMotion} />
+      <SantaSleigh3D
+        isMobile={isMobile}
+        reducedMotion={reducedMotion}
+        ambientGlow={ambientGlow}
+      />
 
       <CinematicCameraRig reducedMotion={reducedMotion} isMobile={isMobile} />
       <StaticShadowBaker />

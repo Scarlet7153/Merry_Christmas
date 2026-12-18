@@ -28,6 +28,181 @@ interface RisingStar {
 
 const FIREWORK_PALETTE = ['#F6E29D', '#D4AF37', '#FFFDF7', '#FCA5A5'];
 
+function traceQuadCurve(
+  ctx: CanvasRenderingContext2D,
+  x0: number,
+  y0: number,
+  cx: number,
+  cy: number,
+  x1: number,
+  y1: number,
+  steps = 7,
+  moveToStart = false
+) {
+  if (moveToStart) {
+    ctx.moveTo(x0, y0);
+  }
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    const inv = 1 - t;
+    const px = inv * inv * x0 + 2 * inv * t * cx + t * t * x1;
+    const py = inv * inv * y0 + 2 * inv * t * cy + t * t * y1;
+    ctx.lineTo(px, py);
+  }
+}
+
+/**
+ * Draws a luxury champagne-gold Santa sleigh & 3-reindeer silhouette onto a 2D canvas.
+ * Uses primitive Canvas2D paths and translucent glow discs (no expensive shadowBlur).
+ */
+function drawSantaSleighSilhouette(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  scale: number,
+  gallopPhase: number,
+  tiltRad: number,
+  nowMs: number
+) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(tiltRad);
+  ctx.scale(scale, scale);
+
+  // Thin golden harness reins connecting sleigh bow to reindeer team
+  ctx.strokeStyle = 'rgba(246, 226, 157, 0.48)';
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  traceQuadCurve(ctx, -4, -5, 18, 2, 42, -5, 6, true);
+  ctx.lineTo(74, -8);
+  ctx.stroke();
+
+  // Sleigh curved golden runner + vertical support struts (x: -44 .. +2)
+  ctx.strokeStyle = 'rgba(246, 226, 157, 0.92)';
+  ctx.lineWidth = 1.8;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  traceQuadCurve(ctx, -42, 7, -22, 10, -3, 7, 7, true);
+  traceQuadCurve(ctx, -3, 7, 4, 5, 2, -1, 4, false);
+  ctx.moveTo(-32, 7);
+  ctx.lineTo(-32, 1);
+  ctx.moveTo(-12, 7);
+  ctx.lineTo(-12, 1);
+  ctx.stroke();
+
+  // Sleek sleigh hull silhouette
+  ctx.fillStyle = 'rgba(246, 226, 157, 0.88)';
+  ctx.beginPath();
+  ctx.moveTo(-40, 1);
+  traceQuadCurve(ctx, -40, 1, -43, -11, -34, -15, 5, false);
+  traceQuadCurve(ctx, -34, -15, -26, -8, -14, -7, 5, false);
+  traceQuadCurve(ctx, -14, -7, -6, -11, -2, -5, 4, false);
+  traceQuadCurve(ctx, -2, -5, -4, 2, -14, 2, 4, false);
+  ctx.lineTo(-37, 2);
+  ctx.lineTo(-40, 1);
+  ctx.fill();
+
+  // Brimming toy sack bulge
+  ctx.fillStyle = 'rgba(212, 175, 55, 0.78)';
+  ctx.beginPath();
+  ctx.arc(-28, -9, 6.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Seated Santa silhouette & iconic hat
+  ctx.fillStyle = 'rgba(255, 253, 247, 0.94)';
+  ctx.beginPath();
+  ctx.arc(-16, -11, 4.4, 0, Math.PI * 2); // Torso
+  ctx.arc(-15, -17.5, 3.1, 0, Math.PI * 2); // Head
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-17.8, -18.5);
+  traceQuadCurve(ctx, -17.8, -18.5, -19, -24, -23.5, -21, 5, false);
+  ctx.lineTo(-13.5, -19.2);
+  ctx.lineTo(-17.8, -18.5);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(-24, -21, 1.4, 0, Math.PI * 2); // Hat pompom
+  ctx.fill();
+
+  // Warm front sleigh lantern glow
+  ctx.fillStyle = 'rgba(255, 215, 110, 0.28)';
+  ctx.beginPath();
+  ctx.arc(-2, -6, 6.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#FFF3C4';
+  ctx.beginPath();
+  ctx.arc(-2, -6, 2.0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 3 Galloping Reindeer in staggered stride
+  const deerOffsets = [22, 46, 72];
+  deerOffsets.forEach((dx, idx) => {
+    const stride = gallopPhase + idx * 0.95;
+    const bounceY = -3 + Math.sin(stride) * 2.2 - idx * 1.4;
+    const bodyTilt = -Math.sin(stride) * 0.14;
+    const frontLeg = Math.sin(stride) * 0.55;
+    const backLeg = -Math.sin(stride - 0.5) * 0.52;
+
+    ctx.save();
+    ctx.translate(dx, bounceY);
+    ctx.rotate(bodyTilt);
+
+    // Torso (scaled circle avoids needing CanvasRenderingContext2D.ellipse)
+    ctx.fillStyle = idx === 2 ? 'rgba(255, 246, 214, 0.95)' : 'rgba(246, 226, 157, 0.88)';
+    ctx.save();
+    ctx.scale(2.2, 1);
+    ctx.beginPath();
+    ctx.arc(0, 0, 3.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Neck + head
+    ctx.beginPath();
+    ctx.moveTo(4.5, -1.2);
+    ctx.lineTo(8.5, -6.5);
+    ctx.lineTo(12.2, -5.2);
+    ctx.lineTo(8.2, -2.5);
+    ctx.lineTo(4.5, -1.2);
+    ctx.fill();
+
+    // Branched antlers
+    ctx.strokeStyle = 'rgba(246, 226, 157, 0.85)';
+    ctx.lineWidth = 1.05;
+    ctx.beginPath();
+    ctx.moveTo(7.8, -6.5);
+    ctx.lineTo(6.2, -11.8);
+    ctx.moveTo(7.1, -9.2);
+    ctx.lineTo(9.4, -10.8);
+    ctx.stroke();
+
+    // Galloping front & back legs
+    ctx.lineWidth = 1.45;
+    ctx.beginPath();
+    ctx.moveTo(4.2, 1.5);
+    ctx.lineTo(4.2 + Math.sin(frontLeg) * 6.5, 1.5 + Math.cos(frontLeg) * 6.5);
+    ctx.moveTo(-4.4, 1.5);
+    ctx.lineTo(-4.4 + Math.sin(backLeg) * 6.5, 1.5 + Math.cos(backLeg) * 6.5);
+    ctx.stroke();
+
+    // Glowing red Rudolph nose on lead deer
+    if (idx === 2) {
+      const nosePulse = 0.72 + 0.28 * Math.sin(nowMs * 0.009);
+      ctx.fillStyle = `rgba(255, 72, 58, ${0.32 * nosePulse})`;
+      ctx.beginPath();
+      ctx.arc(12.6, -5.2, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FF3B30';
+      ctx.beginPath();
+      ctx.arc(12.6, -5.2, 1.85, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  });
+
+  ctx.restore();
+}
+
 /**
  * Emotional night-sky finale with layered snowy pine forest silhouette,
  * golden horizon glow, rising stars, and interactive golden fireworks.
@@ -39,9 +214,11 @@ export function ChristmasFinale() {
   const { reducedMotion, gentleAmbient, isStatic } = useMotionControl();
   const freezeFinaleCanvas = isStatic;
   const burstQueueRef = useRef<number>(0);
+  const sleighQueueRef = useRef<number>(0);
 
   const triggerFireworkBurst = useCallback(() => {
     burstQueueRef.current += 2;
+    sleighQueueRef.current += 1;
     christmasAudio.playChime('star');
   }, []);
 
@@ -124,6 +301,13 @@ export function ChristmasFinale() {
     let rafId = 0;
     let lastTs = performance.now();
     let autoSpawnClock = 0.6;
+    const sleighPass = {
+      active: true,
+      progress: 0.06,
+      duration: gentleAmbient ? 11.5 : 8.2,
+      cooldown: 6.5,
+      trailClock: 0,
+    };
 
     const frame = (now: number) => {
       const dt = Math.min(0.05, (now - lastTs) / 1000);
@@ -145,6 +329,58 @@ export function ChristmasFinale() {
           ctx.beginPath();
           ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2);
           ctx.fill();
+        }
+
+        // Golden Santa sleigh & reindeer flight across upper starry sky
+        if (!sleighPass.active) {
+          if (sleighQueueRef.current > 0) {
+            sleighQueueRef.current -= 1;
+            sleighPass.active = true;
+            sleighPass.progress = 0;
+          } else {
+            sleighPass.cooldown -= dt;
+            if (sleighPass.cooldown <= 0) {
+              sleighPass.active = true;
+              sleighPass.progress = 0;
+              sleighPass.cooldown = gentleAmbient ? 11 : 6.8;
+            }
+          }
+        } else {
+          sleighPass.progress += dt / sleighPass.duration;
+          if (sleighPass.progress >= 1) {
+            sleighPass.active = false;
+            sleighPass.progress = 0;
+            if (sleighQueueRef.current > 0) {
+              sleighQueueRef.current -= 1;
+              sleighPass.active = true;
+            }
+          } else {
+            const u = sleighPass.progress;
+            const sleighScale = width < 640 ? 0.85 : 1.12;
+            const sx = -130 + u * (width + 260);
+            const sy = height * 0.24 - Math.sin(u * Math.PI) * (height * 0.085);
+            const slope = -Math.cos(u * Math.PI) * 0.14;
+            const gallopPhase = now * (gentleAmbient ? 0.0045 : 0.0075);
+
+            ctx.globalAlpha = Math.min(1, Math.sin(u * Math.PI) * 1.45);
+            drawSantaSleighSilhouette(ctx, sx, sy, sleighScale, gallopPhase, slope, now);
+
+            // Soft golden stardust wake behind the sleigh runners
+            sleighPass.trailClock += dt;
+            if (sleighPass.trailClock >= 0.045 && sparks.length < 220) {
+              sleighPass.trailClock = 0;
+              sparks.push({
+                x: sx - 38 * sleighScale,
+                y: sy + (Math.random() - 0.5) * 8,
+                vx: -24 - Math.random() * 24,
+                vy: -8 + Math.random() * 14,
+                life: 0,
+                maxLife: 0.75 + Math.random() * 0.45,
+                size: 1.2 + Math.random() * 1.4,
+                color: FIREWORK_PALETTE[Math.floor(Math.random() * 3)],
+              });
+            }
+          }
         }
 
         // Periodic subtle golden fireworks (skip automatic firework strobes under gentleAmbient)

@@ -26,11 +26,43 @@ const COLLAR_BEADS = Array.from({ length: 28 }, (_, i) => {
   return [Math.cos(angle) * 1.755, -1.045, Math.sin(angle) * 1.755] as [number, number, number];
 });
 
-const PLAQUE_SECTORS: Array<{ id: string; angle: number }> = [
-  { id: 'globe-castle', angle: 0 },
-  { id: 'globe-village', angle: (Math.PI * 2) / 3 },
-  { id: 'globe-cathedral', angle: -(Math.PI * 2) / 3 },
+const COLLAR_WREATH_CLUSTERS = Array.from({ length: 18 }, (_, i) => {
+  const angle = (i / 18) * Math.PI * 2 + Math.PI / 18;
+  return {
+    pos: [Math.sin(angle) * 1.74, -1.11, Math.cos(angle) * 1.74] as [number, number, number],
+    rotY: angle,
+  };
+});
+
+const PLAQUE_SECTORS: Array<{
+  id: string;
+  angle: number;
+  titleEn: string;
+  titleVi: string;
+}> = [
+  { id: 'globe-castle', angle: 0, titleEn: 'MOONLIT CASTLE', titleVi: 'Lâu Đài Ánh Trăng' },
+  {
+    id: 'globe-village',
+    angle: (Math.PI * 2) / 3,
+    titleEn: 'ALPINE VILLAGE',
+    titleVi: 'Ngôi Làng Đêm Tuyết',
+  },
+  {
+    id: 'globe-cathedral',
+    angle: -(Math.PI * 2) / 3,
+    titleEn: 'CATHEDRAL TREE',
+    titleVi: 'Quảng Trường Cây Thông',
+  },
 ];
+
+// Decorative vertical fluted brass ribs placed around the pedestal waist, avoiding plaque arcs
+const FLUTED_RIB_ANGLES = Array.from({ length: 12 }, (_, i) => (i / 12) * Math.PI * 2).filter(
+  (a) =>
+    PLAQUE_SECTORS.every((p) => {
+      const diff = Math.abs(Math.atan2(Math.sin(a - p.angle), Math.cos(a - p.angle)));
+      return diff > 0.42;
+    })
+);
 
 const RING_LAMPS = Array.from({ length: 6 }, (_, i) => {
   const angle = (i / 6) * Math.PI * 2 + Math.PI / 6;
@@ -40,9 +72,13 @@ const RING_LAMPS = Array.from({ length: 6 }, (_, i) => {
 interface CrispGlobeTextures {
   stoneMap: THREE.CanvasTexture;
   woodMap: THREE.CanvasTexture;
+  walnutMap: THREE.CanvasTexture;
+  marbleMap: THREE.CanvasTexture;
   cobbleMap: THREE.CanvasTexture;
   snowMap: THREE.CanvasTexture;
   glowSprite: THREE.CanvasTexture;
+  shadowSprite: THREE.CanvasTexture;
+  plaqueMaps: Record<string, THREE.CanvasTexture>;
   dispose: () => void;
 }
 
@@ -51,14 +87,81 @@ function hash2D(x: number, y: number): number {
   return h - Math.floor(h);
 }
 
+function createEngravedPlaqueTexture(titleEn: string, titleVi: string): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 176;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const bg = ctx.createLinearGradient(0, 0, 512, 176);
+    bg.addColorStop(0, '#B98E23');
+    bg.addColorStop(0.28, '#F6DE8D');
+    bg.addColorStop(0.5, '#FFF0B8');
+    bg.addColorStop(0.75, '#D9AE3A');
+    bg.addColorStop(1, '#9E7618');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 512, 176);
+
+    // Subtle brushed brass horizontal sheen lines
+    ctx.fillStyle = 'rgba(255, 252, 235, 0.08)';
+    for (let y = 0; y < 176; y += 3) {
+      ctx.fillRect(0, y, 512, 1);
+    }
+
+    // Engraved dark bronze border
+    ctx.strokeStyle = '#4A3106';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(12, 12, 488, 152);
+
+    ctx.strokeStyle = 'rgba(74, 49, 6, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(22, 22, 468, 132);
+
+    // Corner brass rivets
+    const rivets: Array<[number, number]> = [
+      [34, 34],
+      [478, 34],
+      [34, 142],
+      [478, 142],
+    ];
+    for (const [rx, ry] of rivets) {
+      ctx.fillStyle = '#5B3D08';
+      ctx.beginPath();
+      ctx.arc(rx, ry, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FFF2C2';
+      ctx.beginPath();
+      ctx.arc(rx - 1.5, ry - 1.5, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Crisp dark engraved serif title + subtitle
+    ctx.fillStyle = '#2B1A03';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '700 38px Georgia, "Times New Roman", serif';
+    ctx.fillText(titleEn, 256, 72);
+
+    ctx.fillStyle = '#4B2F08';
+    ctx.font = 'italic 600 24px Georgia, "Times New Roman", serif';
+    ctx.fillText(titleVi, 256, 118);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.anisotropy = 8;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 /**
- * Generates high-definition (192x192, anisotropy=8) procedural textures tailored
- * specifically for close-up inspection of miniature masonry, timber, cobbles, and snow.
+ * High-definition procedural textures (192x192+ with anisotropy=8) for close-up
+ * chalet masonry, rich heirloom walnut wood, dark veined marble plinth, and plaques.
  */
 function createCrispGlobeTextures(): CrispGlobeTextures {
   const makeTex = (
     size: number,
-    repeat: number,
+    repeatX: number,
+    repeatY: number,
     draw: (ctx: CanvasRenderingContext2D, s: number) => void
   ): THREE.CanvasTexture => {
     const canvas = document.createElement('canvas');
@@ -69,14 +172,14 @@ function createCrispGlobeTextures(): CrispGlobeTextures {
     const tex = new THREE.CanvasTexture(canvas);
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(repeat, repeat);
+    tex.repeat.set(repeatX, repeatY);
     tex.anisotropy = 8;
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.needsUpdate = true;
     return tex;
   };
 
-  const stoneMap = makeTex(192, 3, (ctx, s) => {
+  const stoneMap = makeTex(192, 3, 3, (ctx, s) => {
     ctx.fillStyle = '#5B6A80';
     ctx.fillRect(0, 0, s, s);
     const rows = 8;
@@ -93,7 +196,7 @@ function createCrispGlobeTextures(): CrispGlobeTextures {
     }
   });
 
-  const woodMap = makeTex(192, 2, (ctx, s) => {
+  const woodMap = makeTex(192, 2, 2, (ctx, s) => {
     ctx.fillStyle = '#5F3A24';
     ctx.fillRect(0, 0, s, s);
     for (let y = 0; y < s; y += 2) {
@@ -107,7 +210,50 @@ function createCrispGlobeTextures(): CrispGlobeTextures {
     }
   });
 
-  const cobbleMap = makeTex(192, 4, (ctx, s) => {
+  // Rich lacquered walnut grain wrapping pedestal circumference
+  const walnutMap = makeTex(256, 4, 1, (ctx, s) => {
+    ctx.fillStyle = '#381D13';
+    ctx.fillRect(0, 0, s, s);
+    for (let y = 0; y < s; y += 2) {
+      const wave = Math.sin((y / s) * Math.PI * 10) * 8;
+      const jitter = (hash2D(y * 0.5, 2.3) - 0.5) * 14;
+      const r = Math.min(92, Math.max(36, Math.floor(62 + wave + jitter)));
+      const g = Math.min(54, Math.max(18, Math.floor(33 + wave * 0.5 + jitter * 0.5)));
+      const b = Math.min(38, Math.max(12, Math.floor(21 + jitter * 0.35)));
+      ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+      ctx.fillRect(0, y, s, 2);
+    }
+  });
+
+  // Polished midnight-slate obsidian marble with delicate gold/frost veins
+  const marbleMap = makeTex(256, 2, 2, (ctx, s) => {
+    ctx.fillStyle = '#111E33';
+    ctx.fillRect(0, 0, s, s);
+    for (let i = 0; i < 42; i++) {
+      const y = hash2D(i * 2.1, 4.7) * s;
+      const tone = 20 + Math.floor(hash2D(i, 1.3) * 18);
+      ctx.fillStyle = `rgba(${tone}, ${tone + 14}, ${tone + 34}, 0.32)`;
+      ctx.beginPath();
+      ctx.arc(hash2D(i, 8.9) * s, y, 18 + hash2D(i, 3.3) * 34, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.lineWidth = 1.4;
+    for (let v = 0; v < 9; v++) {
+      ctx.strokeStyle = v % 3 === 0 ? 'rgba(218, 178, 72, 0.24)' : 'rgba(155, 192, 235, 0.18)';
+      ctx.beginPath();
+      let vx = hash2D(v * 3.1, 0.7) * s;
+      let vy = 0;
+      ctx.moveTo(vx, vy);
+      for (let step = 1; step <= 10; step++) {
+        vx += (hash2D(v, step * 1.9) - 0.45) * 32;
+        vy = (step / 10) * s;
+        ctx.lineTo(vx, vy);
+      }
+      ctx.stroke();
+    }
+  });
+
+  const cobbleMap = makeTex(192, 4, 4, (ctx, s) => {
     ctx.fillStyle = '#334054';
     ctx.fillRect(0, 0, s, s);
     const grid = 6;
@@ -129,7 +275,7 @@ function createCrispGlobeTextures(): CrispGlobeTextures {
     }
   });
 
-  const snowMap = makeTex(192, 4, (ctx, s) => {
+  const snowMap = makeTex(192, 4, 4, (ctx, s) => {
     ctx.fillStyle = '#EEF5FD';
     ctx.fillRect(0, 0, s, s);
     for (let i = 0; i < 480; i++) {
@@ -159,38 +305,79 @@ function createCrispGlobeTextures(): CrispGlobeTextures {
   glowSprite.colorSpace = THREE.SRGBColorSpace;
   glowSprite.needsUpdate = true;
 
+  const shadowCanvas = document.createElement('canvas');
+  shadowCanvas.width = 128;
+  shadowCanvas.height = 128;
+  const sCtx = shadowCanvas.getContext('2d');
+  if (sCtx) {
+    const sGrad = sCtx.createRadialGradient(64, 64, 16, 64, 64, 62);
+    sGrad.addColorStop(0, 'rgba(2, 6, 14, 0.78)');
+    sGrad.addColorStop(0.55, 'rgba(3, 8, 18, 0.44)');
+    sGrad.addColorStop(1, 'rgba(3, 8, 18, 0)');
+    sCtx.fillStyle = sGrad;
+    sCtx.fillRect(0, 0, 128, 128);
+  }
+  const shadowSprite = new THREE.CanvasTexture(shadowCanvas);
+  shadowSprite.colorSpace = THREE.SRGBColorSpace;
+  shadowSprite.needsUpdate = true;
+
+  const plaqueMaps: Record<string, THREE.CanvasTexture> = {};
+  for (const sector of PLAQUE_SECTORS) {
+    plaqueMaps[sector.id] = createEngravedPlaqueTexture(sector.titleEn, sector.titleVi);
+  }
+
   return {
     stoneMap,
     woodMap,
+    walnutMap,
+    marbleMap,
     cobbleMap,
     snowMap,
     glowSprite,
+    shadowSprite,
+    plaqueMaps,
     dispose: () => {
       stoneMap.dispose();
       woodMap.dispose();
+      walnutMap.dispose();
+      marbleMap.dispose();
       cobbleMap.dispose();
       snowMap.dispose();
       glowSprite.dispose();
+      shadowSprite.dispose();
+      Object.values(plaqueMaps).forEach((t) => t.dispose());
     },
   };
 }
 
 function createGrandPedestalGeometry(): THREE.LatheGeometry {
   const pts = [
-    new THREE.Vector2(0.0, -2.28),
-    new THREE.Vector2(2.04, -2.28),
-    new THREE.Vector2(2.04, -2.14),
-    new THREE.Vector2(1.94, -2.05),
-    new THREE.Vector2(1.86, -1.92),
-    new THREE.Vector2(1.56, -1.72),
-    new THREE.Vector2(1.38, -1.52),
-    new THREE.Vector2(1.4, -1.36),
-    new THREE.Vector2(1.58, -1.2),
-    new THREE.Vector2(1.78, -1.08),
+    new THREE.Vector2(0.0, -1.84),
+    new THREE.Vector2(1.98, -1.84),
+    new THREE.Vector2(1.98, -1.75),
+    new THREE.Vector2(1.88, -1.68),
+    new THREE.Vector2(1.78, -1.58),
+    new THREE.Vector2(1.54, -1.46),
+    new THREE.Vector2(1.46, -1.33),
+    new THREE.Vector2(1.52, -1.2),
+    new THREE.Vector2(1.68, -1.09),
+    new THREE.Vector2(1.78, -1.03),
     new THREE.Vector2(1.7, -0.96),
     new THREE.Vector2(0.0, -0.96),
   ];
-  return new THREE.LatheGeometry(pts, 56);
+  return new THREE.LatheGeometry(pts, 60);
+}
+
+function createPlinthGeometry(): THREE.LatheGeometry {
+  const pts = [
+    new THREE.Vector2(0.0, -2.0),
+    new THREE.Vector2(2.86, -2.0),
+    new THREE.Vector2(2.88, -1.94),
+    new THREE.Vector2(2.81, -1.87),
+    new THREE.Vector2(2.74, -1.85),
+    new THREE.Vector2(0.0, -1.85),
+  ];
+  return new THREE.LatheGeometry(pts, 64);
 }
 
 function createSnowTerrainGeometry(radius = 1.66): THREE.SphereGeometry {
@@ -228,17 +415,17 @@ function createHelixGarlandGeometry(): THREE.TubeGeometry {
 }
 
 /**
- * High-contrast dark-flagged studio HDR environment with sharp upper catchlights
- * and below-horizon gold light for gleaming brass plaques and crystal curves.
+ * High-contrast dark-flagged studio HDR environment with crisp upper catchlights
+ * and below-horizon gold reflections for walnut wood, engraved brass, and glass.
  */
 const GlobeStudioEnvironment = memo(function GlobeStudioEnvironment() {
   return (
-    <Environment resolution={128} frames={1} environmentIntensity={1.0}>
+    <Environment resolution={128} frames={1} environmentIntensity={1.08}>
       <color attach="background" args={['#030812']} />
 
       <Lightformer
         form="circle"
-        intensity={1.7}
+        intensity={1.75}
         color="#6EA6E8"
         position={[0, 14, 0]}
         rotation={[Math.PI / 2, 0, 0]}
@@ -246,103 +433,47 @@ const GlobeStudioEnvironment = memo(function GlobeStudioEnvironment() {
       />
       <Lightformer
         form="circle"
-        intensity={6.5}
+        intensity={6.8}
         color="#FFFBF0"
         position={[-6.8, 10.2, 6.2]}
         scale={[2.0, 2.0, 1]}
       />
       <Lightformer
         form="circle"
-        intensity={4.2}
+        intensity={4.5}
         color="#FFEAB8"
         position={[6.8, 9.8, -6.5]}
         scale={[2.2, 2.2, 1]}
       />
       <Lightformer
         form="circle"
-        intensity={2.0}
+        intensity={2.1}
         color="#B8D8FF"
         position={[9.5, 7.2, 5.5]}
         scale={[2.3, 2.3, 1]}
       />
       <Lightformer
         form="circle"
-        intensity={2.0}
+        intensity={2.1}
         color="#FFD98E"
         position={[-9.5, 7.2, -5.5]}
         scale={[2.3, 2.3, 1]}
       />
       <Lightformer
         form="ring"
-        intensity={2.2}
-        color="#FFE296"
-        position={[0, -6.2, 0]}
+        intensity={2.5}
+        color="#FFE49C"
+        position={[0, -6.0, 0]}
         rotation={[-Math.PI / 2, 0, 0]}
-        scale={[13, 13, 1]}
+        scale={[14, 14, 1]}
       />
     </Environment>
   );
 });
 
 /**
- * Full 360° midnight-sapphire studio cyclorama background.
- */
-function GalleryCyclorama360() {
-  const uniforms = useMemo(
-    () => ({
-      uTop: { value: new THREE.Color('#040D1B') },
-      uMid: { value: new THREE.Color('#0A203E') },
-      uHorizon: { value: new THREE.Color('#132E54') },
-      uGold: { value: new THREE.Color('#C8922E') },
-    }),
-    []
-  );
-
-  return (
-    <mesh position={[0, 0, 0]} renderOrder={-2}>
-      <sphereGeometry args={[26, 36, 24]} />
-      <shaderMaterial
-        side={THREE.BackSide}
-        depthWrite={false}
-        fog={false}
-        uniforms={uniforms}
-        vertexShader={`
-          varying vec3 vLocalDir;
-          void main() {
-            vLocalDir = normalize(position);
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-          }
-        `}
-        fragmentShader={`
-          uniform vec3 uTop;
-          uniform vec3 uMid;
-          uniform vec3 uHorizon;
-          uniform vec3 uGold;
-          varying vec3 vLocalDir;
-
-          void main() {
-            float y = vLocalDir.y * 0.5 + 0.5;
-            vec3 col = mix(uHorizon, uMid, smoothstep(0.42, 0.64, y));
-            col = mix(col, uTop, smoothstep(0.62, 0.94, y));
-
-            float horizonBand = exp(-pow((vLocalDir.y + 0.05) * 4.4, 2.0));
-            float shimmer = 0.65 + 0.35 * cos(atan(vLocalDir.x, vLocalDir.z) * 3.0);
-            col += uGold * horizonBand * shimmer * 0.14;
-            col += vec3(0.12, 0.34, 0.62) * horizonBand * 0.22;
-
-            gl_FragColor = vec4(col, 1.0);
-            #include <colorspace_fragment>
-          }
-        `}
-      />
-    </mesh>
-  );
-}
-
-/**
- * Razor-crisp optical crystal shell giving convex museum-glass highlights and
- * perimeter rim thickness without FBO texture blur so interior worlds render
- * at full native GPU MSAA resolution.
+ * Normal-blended optical crystal edge shader (premultiplied-alpha safe over transparent
+ * canvas backgrounds) highlighting curved glass wall thickness and upper catchlight arc.
  */
 function CrystalOpticalEdge({ radius = GRAND_SPHERE_RADIUS + 0.008 }: { radius?: number }) {
   const uniforms = useMemo(
@@ -359,7 +490,7 @@ function CrystalOpticalEdge({ radius = GRAND_SPHERE_RADIUS + 0.008 }: { radius?:
       <shaderMaterial
         transparent
         depthWrite={false}
-        blending={THREE.AdditiveBlending}
+        blending={THREE.NormalBlending}
         uniforms={uniforms}
         vertexShader={`
           varying vec3 vNormalView;
@@ -382,12 +513,12 @@ function CrystalOpticalEdge({ radius = GRAND_SPHERE_RADIUS + 0.008 }: { radius?:
 
           void main() {
             float ndotv = clamp(abs(dot(normalize(vNormalView), normalize(vViewDir))), 0.0, 1.0);
-            float outerGlass = pow(1.0 - ndotv, 6.2);
-            float crispRim = pow(1.0 - ndotv, 13.0);
-            float keyReflect = pow(smoothstep(0.84, 0.99, dot(vLocalPos, normalize(vec3(-0.48, 0.68, 0.55)))), 1.8) * 0.24;
+            float outerGlass = pow(1.0 - ndotv, 6.4);
+            float crispRim = pow(1.0 - ndotv, 13.5);
+            float keyReflect = pow(smoothstep(0.84, 0.99, dot(vLocalPos, normalize(vec3(-0.48, 0.68, 0.55)))), 1.8) * 0.28;
 
             vec3 tint = mix(uRimColor, uGoldColor, smoothstep(0.12, 0.86, vLocalPos.y * 0.5 + 0.5) * 0.44);
-            float alpha = clamp(outerGlass * 0.2 + crispRim * 0.48 + keyReflect, 0.0, 0.48);
+            float alpha = clamp(outerGlass * 0.22 + crispRim * 0.5 + keyReflect, 0.0, 0.56);
             gl_FragColor = vec4(tint, alpha);
           }
         `}
@@ -480,7 +611,6 @@ function MiniatureVillageScene({ tex }: { tex: CrispGlobeTextures }) {
         </mesh>
       ))}
 
-      {/* Detailed 3D Alpine Chalet with Crisp Timber Framing & Mullioned Windows */}
       <group position={[0.04, 0.02, -0.06]}>
         <mesh position={[0, 0.08, 0]} castShadow receiveShadow>
           <boxGeometry args={[0.6, 0.16, 0.48]} />
@@ -503,7 +633,6 @@ function MiniatureVillageScene({ tex }: { tex: CrispGlobeTextures }) {
           </mesh>
         ))}
 
-        {/* Steep Roof + Snow Cap + Crisp Roof Trim */}
         <mesh position={[0, 0.56, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
           <coneGeometry args={[0.45, 0.34, 4]} />
           <meshStandardMaterial color="#4A2A1A" roughness={0.8} />
@@ -513,7 +642,6 @@ function MiniatureVillageScene({ tex }: { tex: CrispGlobeTextures }) {
           <meshStandardMaterial map={tex.snowMap} color="#F4F8FE" roughness={0.55} />
         </mesh>
 
-        {/* Stone Chimney & Smoke */}
         <group position={[0.17, 0.58, -0.09]}>
           <mesh castShadow>
             <boxGeometry args={[0.095, 0.28, 0.095]} />
@@ -533,7 +661,6 @@ function MiniatureVillageScene({ tex }: { tex: CrispGlobeTextures }) {
           </group>
         </group>
 
-        {/* Oak Door, Brass Knob & Mullioned Warm Windows */}
         <mesh position={[-0.08, 0.22, 0.214]}>
           <boxGeometry args={[0.11, 0.19, 0.022]} />
           <meshStandardMaterial color="#432214" roughness={0.78} />
@@ -557,7 +684,6 @@ function MiniatureVillageScene({ tex }: { tex: CrispGlobeTextures }) {
               <planeGeometry args={[0.094, 0.094]} />
               <meshBasicMaterial color="#FFD87D" toneMapped={false} />
             </mesh>
-            {/* Window Mullion Crossbar */}
             <mesh position={[0, 0, 0.013]}>
               <boxGeometry args={[0.096, 0.01, 0.004]} />
               <meshStandardMaterial color="#361C10" />
@@ -577,7 +703,6 @@ function MiniatureVillageScene({ tex }: { tex: CrispGlobeTextures }) {
         ))}
       </group>
 
-      {/* Cute 3D Snowman */}
       <group position={[0.31, 0.04, 0.27]}>
         <mesh position={[0, 0.06, 0]} castShadow>
           <sphereGeometry args={[0.072, 16, 14]} />
@@ -609,7 +734,6 @@ function MiniatureVillageScene({ tex }: { tex: CrispGlobeTextures }) {
         </mesh>
       </group>
 
-      {/* Ornate Streetlamp with Tight Radial Glow Halo */}
       <group position={[-0.36, 0.02, 0.25]}>
         <mesh position={[0, 0.18, 0]} castShadow>
           <cylinderGeometry args={[0.012, 0.018, 0.36, 10]} />
@@ -631,13 +755,6 @@ function MiniatureVillageScene({ tex }: { tex: CrispGlobeTextures }) {
 }
 
 function MiniatureCastleScene({ tex }: { tex: CrispGlobeTextures }) {
-  const moonCrestRef = useRef<THREE.Mesh | null>(null);
-
-  useFrame((state) => {
-    if (!moonCrestRef.current) return;
-    moonCrestRef.current.rotation.y = state.clock.elapsedTime * 0.65;
-  });
-
   return (
     <group>
       <mesh position={[0, 0.08, -0.1]} castShadow receiveShadow>
@@ -675,17 +792,6 @@ function MiniatureCastleScene({ tex }: { tex: CrispGlobeTextures }) {
           <meshBasicMaterial color="#FFE79E" toneMapped={false} />
         </mesh>
         <MiniLampGlow position={[0, 1.04, 0]} sprite={tex.glowSprite} scale={0.28} />
-
-        <mesh ref={moonCrestRef} position={[0, 0.96, -0.22]}>
-          <torusGeometry args={[0.11, 0.015, 10, 26]} />
-          <meshStandardMaterial
-            color="#F6E29D"
-            emissive="#D4AF37"
-            emissiveIntensity={0.75}
-            metalness={0.92}
-            roughness={0.16}
-          />
-        </mesh>
 
         {[
           [-0.24, 0.24, 0.14],
@@ -727,7 +833,6 @@ function MiniatureCastleScene({ tex }: { tex: CrispGlobeTextures }) {
         ))}
       </group>
 
-      {/* Reflective Frozen Pond & 3D Arched Stone Bridge */}
       <mesh position={[0, 0.016, 0.34]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <circleGeometry args={[0.34, 32]} />
         <meshPhysicalMaterial
@@ -1018,6 +1123,111 @@ function GlobeInternalSnow3D({
   );
 }
 
+/**
+ * Gentle orbiting golden star-motes outside the crystal sphere adding atmospheric depth.
+ */
+function OuterGoldenDust({ reducedMotion }: { reducedMotion: boolean }) {
+  const meshRef = useRef<THREE.InstancedMesh | null>(null);
+  const count = 28;
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  const motes = useMemo(
+    () =>
+      Array.from({ length: count }, (_, i) => ({
+        r: 2.55 + (i % 5) * 0.26,
+        angle: (i / count) * Math.PI * 2,
+        y: -1.25 + ((i * 0.43) % 3.4),
+        speed: 0.1 + (i % 4) * 0.04,
+        phase: i * 0.9,
+        scale: 0.65 + (i % 3) * 0.3,
+      })),
+    []
+  );
+
+  useFrame((state, delta) => {
+    if (!meshRef.current) return;
+    const t = state.clock.elapsedTime;
+    const dt = reducedMotion ? 0 : Math.min(delta, 0.05);
+
+    for (let i = 0; i < count; i++) {
+      const m = motes[i];
+      m.angle += m.speed * dt;
+      const y = m.y + (reducedMotion ? 0 : Math.sin(t * 1.1 + m.phase) * 0.14);
+      dummy.position.set(Math.cos(m.angle) * m.r, y, Math.sin(m.angle) * m.r);
+      dummy.rotation.set(t * 0.7, m.angle, t * 0.5);
+      dummy.scale.setScalar(m.scale);
+      dummy.updateMatrix();
+      meshRef.current.setMatrixAt(i, dummy.matrix);
+    }
+    meshRef.current.instanceMatrix.needsUpdate = true;
+  });
+
+  return (
+    <instancedMesh ref={meshRef} args={[undefined, undefined, count]}>
+      <octahedronGeometry args={[0.028, 0]} />
+      <meshStandardMaterial
+        color="#FFF2BD"
+        emissive="#F6C856"
+        emissiveIntensity={1.25}
+        roughness={0.2}
+      />
+    </instancedMesh>
+  );
+}
+
+/**
+ * Curved engraved brass plaque hugging the heirloom pedestal waist circumference.
+ */
+function EngravedBrassPlaque({
+  sector,
+  plaqueTex,
+  onSelect,
+}: {
+  sector: { id: string; angle: number };
+  plaqueTex: THREE.CanvasTexture;
+  onSelect: (id: string) => void;
+}) {
+  return (
+    <group
+      rotation={[0, sector.angle, 0]}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (e.delta > 5) return;
+        onSelect(sector.id);
+      }}
+      onPointerOver={(e) => {
+        e.stopPropagation();
+        document.body.style.cursor = 'pointer';
+      }}
+      onPointerOut={() => {
+        document.body.style.cursor = 'auto';
+      }}
+    >
+      {/* Curved Engraved Front Face Plate */}
+      <mesh position={[0, -1.37, 0]} castShadow>
+        <cylinderGeometry args={[1.5, 1.5, 0.28, 18, 1, true, -0.34, 0.68]} />
+        <meshStandardMaterial
+          map={plaqueTex}
+          metalness={0.72}
+          roughness={0.26}
+          emissive="#5C410C"
+          emissiveIntensity={0.22}
+          envMapIntensity={1.55}
+          side={THREE.DoubleSide}
+        />
+      </mesh>
+      {/* Top & Bottom Curved Brass Beveled Trim Bars */}
+      <mesh position={[0, -1.23, 0]} rotation={[Math.PI / 2, 0, Math.PI / 2 - 0.35]}>
+        <torusGeometry args={[1.505, 0.015, 8, 18, 0.7]} />
+        <meshStandardMaterial color="#F2D272" metalness={0.9} roughness={0.18} />
+      </mesh>
+      <mesh position={[0, -1.51, 0]} rotation={[Math.PI / 2, 0, Math.PI / 2 - 0.35]}>
+        <torusGeometry args={[1.505, 0.015, 8, 18, 0.7]} />
+        <meshStandardMaterial color="#F2D272" metalness={0.9} roughness={0.18} />
+      </mesh>
+    </group>
+  );
+}
+
 const UnifiedCrystalSnowGlobe = memo(function UnifiedCrystalSnowGlobe({
   shakeCount,
   reducedMotion,
@@ -1071,31 +1281,44 @@ const UnifiedCrystalSnowGlobe = memo(function UnifiedCrystalSnowGlobe({
     }
   });
 
+  const handlePlaqueSelect = (id: string) => {
+    shakeEnergyRef.current = 0.85;
+    onSelect(id);
+  };
+
   return (
     <group ref={groupRef}>
-      <mesh position={[0, -2.28, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[2.06, 2.22, 64]} />
+      {/* Heirloom Grained Walnut Pedestal (tap to shake snowflakes) */}
+      <mesh
+        geometry={pedestalGeo}
+        castShadow
+        receiveShadow
+        onClick={(e) => {
+          e.stopPropagation();
+          if (e.delta > 5) return;
+          shakeEnergyRef.current = 1.0;
+        }}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          document.body.style.cursor = 'pointer';
+        }}
+        onPointerOut={() => {
+          document.body.style.cursor = 'auto';
+        }}
+      >
         <meshStandardMaterial
-          color="#F6E29D"
-          emissive="#D4AF37"
-          emissiveIntensity={0.62}
-          metalness={0.85}
-          roughness={0.2}
+          map={tex.walnutMap}
+          color="#6A4230"
+          roughness={0.34}
+          metalness={0.14}
+          envMapIntensity={1.25}
         />
       </mesh>
 
-      <mesh geometry={pedestalGeo} castShadow receiveShadow>
-        <meshStandardMaterial color="#271713" roughness={0.24} metalness={0.25} />
-      </mesh>
-
+      {/* Turned Champagne Brass Collar & Waist Moldings */}
       <mesh position={[0, -1.02, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-        <torusGeometry args={[1.735, 0.075, 18, 72]} />
-        <meshStandardMaterial
-          color="#E8C55A"
-          metalness={0.9}
-          roughness={0.18}
-          envMapIntensity={1.65}
-        />
+        <torusGeometry args={[1.735, 0.072, 18, 72]} />
+        <meshStandardMaterial color="#E8C55A" metalness={0.9} roughness={0.18} envMapIntensity={1.65} />
       </mesh>
       {COLLAR_BEADS.map((pos, idx) => (
         <mesh key={idx} position={pos}>
@@ -1103,65 +1326,73 @@ const UnifiedCrystalSnowGlobe = memo(function UnifiedCrystalSnowGlobe({
           <meshStandardMaterial color="#FFF0B8" metalness={0.92} roughness={0.16} />
         </mesh>
       ))}
-      <mesh position={[0, -2.09, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[1.93, 0.048, 14, 72]} />
-        <meshStandardMaterial
-          color="#E8C55A"
-          metalness={0.9}
-          roughness={0.18}
-          envMapIntensity={1.65}
-        />
+
+      {/* Miniature Evergreen & Red Winter Berry Collar Garland */}
+      {COLLAR_WREATH_CLUSTERS.map((c, idx) => (
+        <group key={idx} position={c.pos} rotation={[0, c.rotY, 0]}>
+          <mesh rotation={[0.35, 0, 0]}>
+            <coneGeometry args={[0.055, 0.11, 7]} />
+            <meshStandardMaterial color="#09523D" roughness={0.76} />
+          </mesh>
+          {idx % 2 === 0 && (
+            <mesh position={[0.025, 0.01, 0.042]}>
+              <sphereGeometry args={[0.022, 8, 8]} />
+              <meshStandardMaterial color="#C81E1E" roughness={0.28} metalness={0.2} />
+            </mesh>
+          )}
+        </group>
+      ))}
+
+      {/* Upper & Lower Waist Molding Rings + Architectural Fluted Brass Ribs */}
+      <mesh position={[0, -1.18, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[1.56, 0.022, 12, 72]} />
+        <meshStandardMaterial color="#E8C55A" metalness={0.9} roughness={0.18} envMapIntensity={1.6} />
+      </mesh>
+      <mesh position={[0, -1.56, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[1.72, 0.024, 12, 72]} />
+        <meshStandardMaterial color="#E8C55A" metalness={0.9} roughness={0.18} envMapIntensity={1.6} />
+      </mesh>
+      {FLUTED_RIB_ANGLES.map((angle, i) => (
+        <mesh
+          key={i}
+          position={[Math.sin(angle) * 1.48, -1.37, Math.cos(angle) * 1.48]}
+          castShadow
+        >
+          <cylinderGeometry args={[0.022, 0.028, 0.38, 10]} />
+          <meshStandardMaterial color="#DFBA52" metalness={0.88} roughness={0.2} envMapIntensity={1.5} />
+        </mesh>
+      ))}
+
+      {/* Stepped Brass Base Foot Rim */}
+      <mesh position={[0, -1.77, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+        <torusGeometry args={[1.94, 0.038, 14, 72]} />
+        <meshStandardMaterial color="#E8C55A" metalness={0.9} roughness={0.18} envMapIntensity={1.65} />
       </mesh>
 
+      {/* 3 Curved Engraved Brass Nameplate Plaques Around 360° */}
       {PLAQUE_SECTORS.map((sec) => (
-        <group
+        <EngravedBrassPlaque
           key={sec.id}
-          rotation={[0, sec.angle, 0]}
-          onClick={(e) => {
-            e.stopPropagation();
-            if (e.delta > 5) return;
-            shakeEnergyRef.current = 0.85;
-            onSelect(sec.id);
-          }}
-          onPointerOver={(e) => {
-            e.stopPropagation();
-            document.body.style.cursor = 'pointer';
-          }}
-          onPointerOut={() => {
-            document.body.style.cursor = 'auto';
-          }}
-        >
-          <group position={[0, -1.56, 1.43]} rotation={[-0.14, 0, 0]}>
-            <mesh castShadow>
-              <boxGeometry args={[0.98, 0.3, 0.052]} />
-              <meshStandardMaterial
-                color="#D4AF37"
-                metalness={0.85}
-                roughness={0.2}
-                emissive="#6E4E0D"
-                emissiveIntensity={0.28}
-                envMapIntensity={1.7}
-              />
-            </mesh>
-            <mesh position={[0, 0, 0.028]}>
-              <boxGeometry args={[0.84, 0.2, 0.015]} />
-              <meshStandardMaterial
-                color="#F7E096"
-                metalness={0.78}
-                roughness={0.22}
-                emissive="#7A5A12"
-                emissiveIntensity={0.25}
-              />
-            </mesh>
-          </group>
-        </group>
+          sector={sec}
+          plaqueTex={tex.plaqueMaps[sec.id]}
+          onSelect={handlePlaqueSelect}
+        />
       ))}
 
       <mesh position={[0, -1.04, 0]} receiveShadow>
         <cylinderGeometry args={[1.66, 1.56, 0.24, 52]} />
         <meshStandardMaterial map={tex.snowMap} color="#DCE8F5" roughness={0.68} />
       </mesh>
-      <mesh position={[0, -0.96, 0]} geometry={snowTerrainGeo} receiveShadow>
+      <mesh
+        position={[0, -0.96, 0]}
+        geometry={snowTerrainGeo}
+        receiveShadow
+        onClick={(e) => {
+          e.stopPropagation();
+          if (e.delta > 5) return;
+          shakeEnergyRef.current = 1.0;
+        }}
+      >
         <meshStandardMaterial map={tex.snowMap} color="#F2F7FD" roughness={0.6} />
       </mesh>
 
@@ -1172,8 +1403,7 @@ const UnifiedCrystalSnowGlobe = memo(function UnifiedCrystalSnowGlobe({
         onClick={(e) => {
           e.stopPropagation();
           if (e.delta > 5) return;
-          shakeEnergyRef.current = 0.85;
-          onSelect('globe-castle');
+          handlePlaqueSelect('globe-castle');
         }}
       >
         <group position={[0, -0.85, 0.78]} scale={1.16}>
@@ -1186,8 +1416,7 @@ const UnifiedCrystalSnowGlobe = memo(function UnifiedCrystalSnowGlobe({
         onClick={(e) => {
           e.stopPropagation();
           if (e.delta > 5) return;
-          shakeEnergyRef.current = 0.85;
-          onSelect('globe-village');
+          handlePlaqueSelect('globe-village');
         }}
       >
         <group position={[0, -0.85, 0.84]} scale={1.16}>
@@ -1200,8 +1429,7 @@ const UnifiedCrystalSnowGlobe = memo(function UnifiedCrystalSnowGlobe({
         onClick={(e) => {
           e.stopPropagation();
           if (e.delta > 5) return;
-          shakeEnergyRef.current = 0.85;
-          onSelect('globe-cathedral');
+          handlePlaqueSelect('globe-cathedral');
         }}
       >
         <group position={[0, -0.85, 0.76]} scale={1.18}>
@@ -1211,7 +1439,6 @@ const UnifiedCrystalSnowGlobe = memo(function UnifiedCrystalSnowGlobe({
 
       <GlobeInternalSnow3D shakeEnergyRef={shakeEnergyRef} reducedMotion={reducedMotion} />
 
-      {/* Direct Native Specular Crystal Shell (no FBO transmission resampling -> razor-sharp 1:1 MSAA optics) */}
       <mesh position={[0, 0.25, 0]} renderOrder={3}>
         <sphereGeometry args={[GRAND_SPHERE_RADIUS, 64, 48]} />
         <meshPhysicalMaterial
@@ -1235,26 +1462,91 @@ const UnifiedCrystalSnowGlobe = memo(function UnifiedCrystalSnowGlobe({
   );
 });
 
-function StageTableProps() {
-  return (
-    <group position={[0, -2.3, 0]}>
-      <CathedralGift position={[-2.65, 0.14, 1.35]} boxColor="#8B0000" ribbonColor="#F6E29D" size={0.34} rotY={0.42} />
-      <CathedralGift position={[2.6, 0.13, 1.3]} boxColor="#064E3B" ribbonColor="#F6E29D" size={0.3} rotY={-0.36} />
-      <CathedralGift position={[1.15, 0.12, -2.75]} boxColor="#C59B27" ribbonColor="#8B0000" size={0.28} rotY={0.25} />
-      <CathedralGift position={[-2.15, 0.12, -2.1]} boxColor="#122B4C" ribbonColor="#F6E29D" size={0.28} rotY={-0.32} />
+/**
+ * Compact dark-veined marble exhibition plinth with crimson velvet cushion pad,
+ * brass edge molding, anchored gifts, and soft floor shadow blending into the page backdrop.
+ */
+function ExhibitionPlinth({ tex }: { tex: CrispGlobeTextures }) {
+  const plinthGeo = useMemo(() => createPlinthGeometry(), []);
 
-      {[
-        { pos: [-2.15, 0.09, 1.75] as [number, number, number], r: 0.09, col: '#E8C55A' },
-        { pos: [2.2, 0.08, 1.65] as [number, number, number], r: 0.08, col: '#B91C1C' },
-        { pos: [2.95, 0.075, -0.8] as [number, number, number], r: 0.075, col: '#F6E29D' },
-        { pos: [-2.85, 0.08, -0.9] as [number, number, number], r: 0.08, col: '#D4AF37' },
-        { pos: [0.3, 0.08, -2.95] as [number, number, number], r: 0.085, col: '#B91C1C' },
-      ].map((b, idx) => (
-        <mesh key={idx} position={b.pos} castShadow>
-          <sphereGeometry args={[b.r, 16, 16]} />
-          <meshStandardMaterial color={b.col} metalness={0.9} roughness={0.12} envMapIntensity={1.6} />
-        </mesh>
-      ))}
+  useEffect(() => {
+    return () => plinthGeo.dispose();
+  }, [plinthGeo]);
+
+  return (
+    <group>
+      {/* Soft Grounded Ambient Contact Shadow Beneath Plinth */}
+      <mesh position={[0, -2.015, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={-1}>
+        <planeGeometry args={[5.9, 5.9]} />
+        <meshBasicMaterial map={tex.shadowSprite} transparent depthWrite={false} opacity={0.9} />
+      </mesh>
+
+      {/* Veined Midnight Obsidian Marble Platter Base */}
+      <mesh geometry={plinthGeo} receiveShadow castShadow>
+        <meshStandardMaterial
+          map={tex.marbleMap}
+          color="#243859"
+          roughness={0.28}
+          metalness={0.2}
+          envMapIntensity={1.3}
+        />
+      </mesh>
+
+      {/* Brushed Gold Platter Rim Molding */}
+      <mesh position={[0, -1.885, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[2.81, 0.036, 14, 72]} />
+        <meshStandardMaterial color="#E6C258" metalness={0.9} roughness={0.18} envMapIntensity={1.6} />
+      </mesh>
+
+      {/* Inlaid Deep Crimson Velvet Cushion Pad & Gold Inlay Bezel */}
+      <mesh position={[0, -1.845, 0]} receiveShadow>
+        <cylinderGeometry args={[2.06, 2.06, 0.014, 60]} />
+        <meshStandardMaterial color="#590D16" roughness={0.86} metalness={0.05} />
+      </mesh>
+      <mesh position={[0, -1.838, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[2.07, 0.02, 10, 64]} />
+        <meshStandardMaterial color="#E6C258" metalness={0.88} roughness={0.2} envMapIntensity={1.5} />
+      </mesh>
+
+      {/* Wrapped Velvet Gifts & Glass Baubles Seated Neatly Around Plinth Rim */}
+      <group position={[0, -1.84, 0]}>
+        <CathedralGift position={[-1.92, 0.14, 1.44]} boxColor="#8B0000" ribbonColor="#F6E29D" size={0.3} rotY={0.42} />
+        <CathedralGift position={[1.92, 0.13, 1.4]} boxColor="#064E3B" ribbonColor="#F6E29D" size={0.28} rotY={-0.36} />
+        <CathedralGift position={[1.25, 0.12, -2.05]} boxColor="#C59B27" ribbonColor="#8B0000" size={0.26} rotY={0.25} />
+        <CathedralGift position={[-1.6, 0.12, -1.8]} boxColor="#122B4C" ribbonColor="#F6E29D" size={0.26} rotY={-0.32} />
+
+        {[
+          { pos: [-1.5, 0.08, 1.9] as [number, number, number], r: 0.075, col: '#E8C55A' },
+          { pos: [1.55, 0.075, 1.86] as [number, number, number], r: 0.072, col: '#B91C1C' },
+          { pos: [2.36, 0.07, -0.52] as [number, number, number], r: 0.068, col: '#F6E29D' },
+          { pos: [-2.36, 0.075, -0.5] as [number, number, number], r: 0.072, col: '#D4AF37' },
+          { pos: [0.16, 0.08, -2.4] as [number, number, number], r: 0.075, col: '#B91C1C' },
+        ].map((b, idx) => (
+          <mesh key={idx} position={b.pos} castShadow>
+            <sphereGeometry args={[b.r, 16, 16]} />
+            <meshStandardMaterial color={b.col} metalness={0.9} roughness={0.12} envMapIntensity={1.6} />
+          </mesh>
+        ))}
+
+        {/* Small Evergreen Sprig Clusters Accenting the Marble Rim */}
+        {[
+          [-2.24, 0.04, 0.8, 0.5],
+          [2.26, 0.04, 0.76, -0.5],
+          [-0.75, 0.04, -2.26, 2.5],
+          [0.82, 0.04, -2.22, -2.4],
+        ].map(([sx, sy, sz, rot], idx) => (
+          <group key={idx} position={[sx, sy, sz]} rotation={[0, rot, 0]}>
+            <mesh rotation={[Math.PI / 2.2, 0, 0]} castShadow>
+              <coneGeometry args={[0.11, 0.34, 7]} />
+              <meshStandardMaterial color="#09523D" roughness={0.75} />
+            </mesh>
+            <mesh position={[0.04, 0.03, 0.04]}>
+              <sphereGeometry args={[0.03, 8, 8]} />
+              <meshStandardMaterial color="#C81E1E" roughness={0.25} />
+            </mesh>
+          </group>
+        ))}
+      </group>
     </group>
   );
 }
@@ -1280,9 +1572,9 @@ function GlobeCameraController({
   const isTransitioningRef = useRef(false);
   const mountedRef = useRef(false);
 
-  const lookTarget = useMemo(() => new THREE.Vector3(0, -0.22, 0), []);
-  const orbitDist = isMobile ? 8.4 : 7.85;
-  const orbitY = isMobile ? 1.02 : 0.92;
+  const lookTarget = useMemo(() => new THREE.Vector3(0, -0.36, 0), []);
+  const orbitDist = isMobile ? 8.9 : 8.15;
+  const orbitY = isMobile ? 3.6 : 3.3;
 
   const animState = useRef({
     currentAzimuth: selected.azimuthAngle,
@@ -1297,7 +1589,7 @@ function GlobeCameraController({
 
   useEffect(() => {
     if (camera instanceof THREE.PerspectiveCamera) {
-      camera.fov = isMobile ? 44 : 40;
+      camera.fov = isMobile ? 49 : 45;
       camera.updateProjectionMatrix();
     }
 
@@ -1330,6 +1622,10 @@ function GlobeCameraController({
   }, [camera, focusTick, invalidate, isMobile, lookTarget, orbitDist, orbitY, reducedMotion, selected.azimuthAngle]);
 
   useFrame((_, delta) => {
+    if (controlsRef.current) {
+      controlsRef.current.autoRotate =
+        autoRotate && !reducedMotion && !isTransitioningRef.current;
+    }
     if (!isTransitioningRef.current || reducedMotion) return;
     const dt = Math.min(delta, 0.05);
     const lerpSpeed = Math.min(1, dt * 5.2);
@@ -1380,9 +1676,9 @@ function GlobeCameraController({
       enableDamping={!reducedMotion}
       dampingFactor={0.07}
       autoRotate={autoRotate && !reducedMotion}
-      autoRotateSpeed={0.75}
-      minPolarAngle={Math.PI * 0.16}
-      maxPolarAngle={Math.PI * 0.56}
+      autoRotateSpeed={0.42}
+      minPolarAngle={Math.PI * 0.18}
+      maxPolarAngle={Math.PI * 0.5}
       minAzimuthAngle={-Infinity}
       maxAzimuthAngle={Infinity}
       onStart={() => {
@@ -1417,14 +1713,12 @@ function SnowGlobesInnerStage({
 
   return (
     <>
-      <color attach="background" args={['#051122']} />
-      <fog attach="fog" args={['#051122', 13.5, 24.0]} />
       <GlobeStudioEnvironment />
 
-      <hemisphereLight args={['#D0E4FF', '#1C304E', 0.44]} />
+      <hemisphereLight args={['#D0E4FF', '#1F314D', 0.52]} />
       <directionalLight
         position={[-6.0, 10.5, 7.5]}
-        intensity={1.6}
+        intensity={1.65}
         color="#F0F7FF"
         castShadow
         shadow-mapSize={[2048, 2048]}
@@ -1436,16 +1730,12 @@ function SnowGlobesInnerStage({
         shadow-camera-bottom={-3.8}
         shadow-bias={-0.0003}
       />
-      <directionalLight position={[6.5, 7.5, -6.5]} intensity={0.88} color="#FFE0A6" />
-      <pointLight position={[0, 2.2, 6.4]} intensity={1.25} color="#FFE5A8" distance={18} decay={2} />
+      <directionalLight position={[6.5, 7.5, -6.5]} intensity={0.92} color="#FFE0A6" />
+      <pointLight position={[0, 1.8, 6.4]} intensity={1.35} color="#FFE5A8" distance={18} decay={2} />
 
-      <GalleryCyclorama360 />
+      <ExhibitionPlinth tex={tex} />
 
-      <mesh position={[0, -2.31, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <circleGeometry args={[20, 64]} />
-        <meshStandardMaterial map={tex.snowMap} color="#172A45" roughness={0.54} metalness={0.16} />
-      </mesh>
-      <StageTableProps />
+      <OuterGoldenDust reducedMotion={reducedMotion} />
 
       <UnifiedCrystalSnowGlobe
         shakeCount={shakeCount}
@@ -1466,8 +1756,9 @@ function SnowGlobesInnerStage({
 }
 
 /**
- * Real-time unified 360° Crystal Snow Globe showcase rendered directly with hardware
- * MSAA, high-definition textures, and crisp specular crystal glass without FBO blur.
+ * Transparent-stage 360° Crystal Snow Globe with an heirloom walnut-and-brass
+ * pedestal, curved engraved nameplates, and a marble velvet platter blending
+ * directly into the surrounding night sky without horizon cutoffs.
  */
 export const SnowGlobeScene3D = memo(function SnowGlobeScene3D({
   selectedGlobeId,
@@ -1493,16 +1784,19 @@ export const SnowGlobeScene3D = memo(function SnowGlobeScene3D({
       shadows
       dpr={isMobile ? [1, 1.75] : [1, 2]}
       resize={{ scroll: false }}
-      camera={{ position: [0, isMobile ? 1.02 : 0.92, isMobile ? 8.4 : 7.85], fov: isMobile ? 44 : 40 }}
+      camera={{ position: [0, isMobile ? 3.6 : 3.3, isMobile ? 8.9 : 8.15], fov: isMobile ? 49 : 45 }}
       frameloop={inView && !reducedMotion ? 'always' : 'demand'}
       gl={{
         antialias: true,
-        alpha: false,
+        alpha: true,
         powerPreference: 'high-performance',
         toneMapping: THREE.ACESFilmicToneMapping,
         toneMappingExposure: 1.06,
       }}
-      onCreated={({ gl }) => bindContextLost(gl.domElement)}
+      onCreated={({ gl }) => {
+        gl.setClearColor(0x000000, 0);
+        bindContextLost(gl.domElement);
+      }}
       className="h-full w-full"
     >
       <FrameloopSynchronizer active={inView && !reducedMotion} />
