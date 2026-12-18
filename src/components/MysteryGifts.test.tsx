@@ -31,6 +31,8 @@ describe('MysteryGifts', () => {
 
     expect(screen.getByText(/Đã mở 1 \/ 4 hộp quà/i)).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent(/Bình An & Hạnh Phúc/i);
+    expect(screen.getByRole('dialog', { name: /Bức thư lời chúc Giáng Sinh/i })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Đóng bức thư Giáng Sinh/i }));
 
     // Re-clicking already unwrapped gift keeps count at 1
     await user.click(trigger1);

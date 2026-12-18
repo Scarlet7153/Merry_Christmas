@@ -5,6 +5,7 @@ import { christmasAudio } from '../audio/christmasAudio';
 import { MYSTERY_GIFTS } from '../data/christmasContent';
 import { useDeferredMount, useInViewport } from '../hooks/useInViewport';
 import { useReducedMotion } from '../hooks/useReducedMotion';
+import { ChristmasLetterPopup } from './ChristmasLetterPopup';
 import { WebGLErrorBoundary, supportsWebGL } from './WebGLErrorBoundary';
 
 const LazyGiftBoxScene3D = lazy(() =>
@@ -59,6 +60,7 @@ export function MysteryGifts() {
 
   const [openedIds, setOpenedIds] = useState<string[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [letterOpen, setLetterOpen] = useState(false);
   const [contextLost, setContextLost] = useState(false);
 
   const handleSelectGift = (id: string) => {
@@ -70,11 +72,24 @@ export function MysteryGifts() {
       christmasAudio.playChime('star');
     }
     setActiveId(id);
+    setLetterOpen(true);
   };
 
   const handleReset = () => {
     setOpenedIds([]);
     setActiveId(null);
+    setLetterOpen(false);
+  };
+
+  const nextUnopenedGift = MYSTERY_GIFTS.find((g) => !openedIds.includes(g.id)) ?? null;
+
+  const handleOpenNextGift = () => {
+    if (nextUnopenedGift) {
+      handleSelectGift(nextUnopenedGift.id);
+      return;
+    }
+    christmasAudio.playChime('card');
+    handleReset();
   };
 
   const activeGift = MYSTERY_GIFTS.find((g) => g.id === activeId) ?? null;
@@ -197,7 +212,7 @@ export function MysteryGifts() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={reducedMotion ? undefined : { opacity: 0, y: -12 }}
               transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-              className="mx-auto max-w-3xl rounded-3xl border border-[#D4AF37]/45 bg-[linear-gradient(135deg,rgba(139,0,0,0.34),rgba(7,20,38,0.95))] px-6 py-7 text-center shadow-gold sm:px-10"
+              className="mx-auto max-w-3xl rounded-3xl border border-[#D4AF37]/50 bg-[linear-gradient(135deg,rgba(139,0,0,0.45),rgba(74,4,8,0.92))] px-6 py-7 text-center shadow-gold sm:px-10"
             >
               <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.26em] text-[#F6E29D]">
                 <Gift className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -212,6 +227,16 @@ export function MysteryGifts() {
               <p className="mt-2.5 font-script text-2xl text-[#F6E29D]">
                 {activeGift.messageEn}
               </p>
+              <div className="mt-4">
+                <button
+                  type="button"
+                  onClick={() => setLetterOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#F6E29D]/60 bg-[#5C060B]/85 px-4 py-1.5 text-xs font-semibold text-[#FFE8A3] transition-colors hover:border-[#FFFDF7] hover:bg-[#8B0000]"
+                >
+                  <Sparkles className="h-3.5 w-3.5" strokeWidth={1.6} />
+                  <span>Xem bức thư Giáng Sinh</span>
+                </button>
+              </div>
             </motion.div>
           ) : (
             <motion.div
@@ -225,6 +250,21 @@ export function MysteryGifts() {
           )}
         </AnimatePresence>
       </div>
+
+      {/* Crimson Christmas Letter Popup on Gift Open */}
+      <ChristmasLetterPopup
+        isOpen={Boolean(activeGift && letterOpen)}
+        badgeText={activeGift?.badge ?? ''}
+        title={activeGift?.heading ?? ''}
+        wishVi={activeGift?.messageVi ?? ''}
+        wishEn={activeGift?.messageEn ?? ''}
+        footerMeta={activeGift?.title}
+        nextActionLabel={nextUnopenedGift ? 'Mở hộp quà tiếp theo' : 'Gói lại tất cả hộp quà'}
+        resetActionLabel="Gói lại"
+        onNextAction={handleOpenNextGift}
+        onResetAction={handleReset}
+        onClose={() => setLetterOpen(false)}
+      />
     </section>
   );
 }

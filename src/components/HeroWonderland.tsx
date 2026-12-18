@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronDown, Gift, RotateCcw, Sparkles, X } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { ChevronDown, Gift, Sparkles } from 'lucide-react';
 import { christmasAudio } from '../audio/christmasAudio';
 import { HERO_COPY } from '../data/christmasContent';
 import { useInViewport } from '../hooks/useInViewport';
 import { useMotionControl } from '../hooks/useReducedMotion';
+import { ChristmasLetterPopup } from './ChristmasLetterPopup';
 import { HeroFallback2D } from './HeroFallback2D';
 import { WebGLErrorBoundary, supportsWebGL } from './WebGLErrorBoundary';
 import {
@@ -113,79 +114,30 @@ export function HeroWonderland({ onExploreClick }: HeroWonderlandProps) {
         }`}
       />
 
-      {/* Interactive Opened Gift Blessing Popover tucked neatly in open upper-right sky */}
-      <AnimatePresence>
-        {selectedGift && (
-          <motion.aside
-            key={selectedGift.id}
-            initial={reducedMotion ? false : { opacity: 0, y: -10, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={reducedMotion ? undefined : { opacity: 0, y: -8, scale: 0.96 }}
-            transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-            aria-label="Lời chúc từ hộp quà dưới cây thông"
-            className="pointer-events-auto absolute left-5 top-20 z-30 w-[calc(100%-2.5rem)] max-w-xs rounded-2xl border border-[#D4AF37]/55 bg-[#071426]/95 p-4 text-left shadow-gold sm:left-auto sm:right-8"
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">
-                  <Gift className="h-3 w-3" strokeWidth={1.6} />
-                  <span>
-                    Quà gốc cây · {openedGiftIds.length}/{ALL_HERO_TREE_GIFTS.length}
-                  </span>
-                </span>
-                <h2 className="mt-1 font-editorial text-base font-semibold text-[#FFFDF7]">
-                  {selectedGift.titleVi}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedGiftId(null)}
-                aria-label="Đóng thông điệp hộp quà"
-                className="rounded-full p-1 text-[#FFFDF7]/65 transition-colors hover:bg-[#D4AF37]/15 hover:text-[#F6E29D]"
-              >
-                <X className="h-4 w-4" strokeWidth={1.6} />
-              </button>
-            </div>
-
-            <p className="mt-2 text-xs leading-relaxed text-[#FFFDF7]/90">
-              {selectedGift.wishVi}
-            </p>
-            <p className="mt-1 font-editorial text-xs italic text-[#F6E29D]">
-              &ldquo;{selectedGift.wishEn}&rdquo;
-            </p>
-
-            <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#D4AF37]/20 pt-2.5">
-              <button
-                type="button"
-                onClick={handleOpenNextTreeGift}
-                className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#F6E29D] transition-colors hover:text-[#FFFDF7]"
-              >
-                <Sparkles className="h-3.5 w-3.5 text-[#D4AF37]" strokeWidth={1.6} />
-                <span>
-                  {openedGiftIds.length < ALL_HERO_TREE_GIFTS.length
-                    ? 'Mở thêm hộp quà khác'
-                    : 'Gói lại toàn bộ hộp quà'}
-                </span>
-              </button>
-              {openedGiftIds.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    christmasAudio.playChime('card');
-                    setOpenedGiftIds([]);
-                    setSelectedGiftId(null);
-                  }}
-                  aria-label="Đóng nắp các hộp quà"
-                  className="inline-flex items-center gap-1 text-[11px] text-[#FFFDF7]/65 hover:text-[#F6E29D]"
-                >
-                  <RotateCcw className="h-3 w-3" strokeWidth={1.6} />
-                  <span>Gói lại</span>
-                </button>
-              )}
-            </div>
-          </motion.aside>
-        )}
-      </AnimatePresence>
+      {/* Festive Crimson Christmas Letter Popup when opening a tree-base gift */}
+      <ChristmasLetterPopup
+        isOpen={Boolean(selectedGift)}
+        badgeText={`Quà gốc cây · ${openedGiftIds.length}/${ALL_HERO_TREE_GIFTS.length}`}
+        title={selectedGift?.titleVi ?? ''}
+        wishVi={selectedGift?.wishVi ?? ''}
+        wishEn={selectedGift?.wishEn ?? ''}
+        footerMeta="Gửi từ Cây Thông Noel Kỳ Diệu"
+        nextActionLabel={
+          openedGiftIds.length < ALL_HERO_TREE_GIFTS.length
+            ? 'Mở thêm hộp quà khác'
+            : 'Gói lại toàn bộ hộp quà'
+        }
+        resetActionLabel={openedGiftIds.length > 0 ? 'Gói lại' : undefined}
+        onNextAction={handleOpenNextTreeGift}
+        onResetAction={() => {
+          christmasAudio.playChime('card');
+          setOpenedGiftIds([]);
+          setSelectedGiftId(null);
+        }}
+        onClose={() => setSelectedGiftId(null)}
+        closeAriaLabel="Đóng thông điệp hộp quà"
+        ariaLabel="Lời chúc từ hộp quà dưới cây thông"
+      />
 
       {/* Asymmetric Left Editorial Overlay (leaves Tree & 15 Gifts crystal clear on Center-Right) */}
       <div className="pointer-events-none relative z-30 mx-auto flex w-full max-w-7xl flex-col items-center px-5 pb-7 pt-24 text-center sm:px-8 sm:pb-10 lg:items-start lg:px-12 lg:pb-14 lg:text-left">
