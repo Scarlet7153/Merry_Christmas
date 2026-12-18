@@ -1,6 +1,6 @@
 import { MUSIC_TRACKS } from '../data/christmasContent';
 
-export type ChimeVariant = 'card' | 'gift' | 'star';
+export type ChimeVariant = 'card' | 'gift' | 'star' | 'globe';
 
 export interface AudioState {
   isPlaying: boolean;
@@ -379,6 +379,7 @@ export class ChristmasAudioEngine {
       card: [N.C5, N.E5, N.G5, N.B5],
       gift: [N.G4, N.B4, N.D5, N.Fs5, N.A5],
       star: [N.C5, N.G5, N.D5 * 2, N.E5 * 2],
+      globe: [N.G5, N.B5, N.D5 * 2, N.G5 * 2],
     };
 
     const notes = chords[variant];

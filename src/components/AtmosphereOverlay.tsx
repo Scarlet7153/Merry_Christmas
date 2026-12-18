@@ -56,9 +56,30 @@ function createBokehSprite(innerColor: string, midColor: string, outerColor: str
   return sprite;
 }
 
+function createAuroraSprite(coreColor: string, midColor: string, edgeColor: string) {
+  const sprite = document.createElement('canvas');
+  sprite.width = 192;
+  sprite.height = 128;
+  const ctx = sprite.getContext('2d');
+  if (ctx) {
+    ctx.save();
+    ctx.translate(96, 64);
+    ctx.scale(1.45, 0.95);
+    const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, 64);
+    grad.addColorStop(0, coreColor);
+    grad.addColorStop(0.42, midColor);
+    grad.addColorStop(1, edgeColor);
+    ctx.fillStyle = grad;
+    ctx.fillRect(-66, -68, 132, 136);
+    ctx.restore();
+  }
+  return sprite;
+}
+
 /**
- * Fixed, zero-allocation atmospheric overlay using cached radial bokeh sprites
- * for multi-depth snow, twinkling stars, and warm floating golden dust.
+ * Fixed, zero-allocation atmospheric overlay using cached radial bokeh & aurora sprites
+ * for multi-depth snow, twinkling stars, undulating site-wide northern lights, shooting stars,
+ * and warm floating golden dust.
  */
 export function AtmosphereOverlay() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -101,6 +122,33 @@ export function AtmosphereOverlay() {
         'rgba(6, 78, 59, 0)'
       ),
     ];
+    const auroraSprites = [
+      createAuroraSprite(
+        'rgba(20, 184, 166, 0.36)',
+        'rgba(56, 189, 248, 0.16)',
+        'rgba(56, 189, 248, 0)'
+      ),
+      createAuroraSprite(
+        'rgba(124, 58, 237, 0.28)',
+        'rgba(212, 175, 55, 0.12)',
+        'rgba(212, 175, 55, 0)'
+      ),
+      createAuroraSprite(
+        'rgba(16, 185, 129, 0.32)',
+        'rgba(147, 197, 253, 0.14)',
+        'rgba(16, 185, 129, 0)'
+      ),
+    ];
+
+    const shootingStar = {
+      active: false,
+      progress: 0,
+      cooldown: 2.6,
+      startX: 0,
+      startY: 0,
+      dx: 0,
+      dy: 0,
+    };
 
     let width = window.innerWidth;
     let height = window.innerHeight;
@@ -206,6 +254,91 @@ export function AtmosphereOverlay() {
       if (allowParallax) {
         parallaxX += (targetParallaxX - parallaxX) * 0.06;
         parallaxY += (targetParallaxY - parallaxY) * 0.06;
+      }
+
+      // Site-wide undulating Aurora Borealis ribbons across the entire background viewport
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const auroraPasses = [
+        {
+          sprite: auroraSprites[0],
+          cx: width * (0.28 + Math.sin(elapsed * 0.16) * 0.08) + parallaxX * 0.25,
+          cy: height * (0.24 + Math.cos(elapsed * 0.13) * 0.04) + parallaxY * 0.2,
+          w: width * 0.85,
+          h: height * 0.46,
+          rot: -0.14 + Math.sin(elapsed * 0.11) * 0.04,
+          alpha: 0.22,
+        },
+        {
+          sprite: auroraSprites[1],
+          cx: width * (0.72 + Math.cos(elapsed * 0.14) * 0.08) + parallaxX * 0.2,
+          cy: height * (0.34 + Math.sin(elapsed * 0.15) * 0.05) + parallaxY * 0.18,
+          w: width * 0.82,
+          h: height * 0.48,
+          rot: 0.16 + Math.cos(elapsed * 0.12) * 0.04,
+          alpha: 0.19,
+        },
+        {
+          sprite: auroraSprites[2],
+          cx: width * (0.5 + Math.sin(elapsed * 0.12 + 1.5) * 0.1) + parallaxX * 0.18,
+          cy: height * (0.64 + Math.cos(elapsed * 0.11 + 0.8) * 0.05) + parallaxY * 0.15,
+          w: width * 0.92,
+          h: height * 0.5,
+          rot: -0.08 + Math.sin(elapsed * 0.09) * 0.03,
+          alpha: 0.16,
+        },
+      ];
+      for (const a of auroraPasses) {
+        ctx.save();
+        ctx.translate(a.cx, a.cy);
+        ctx.rotate(a.rot);
+        ctx.globalAlpha = freezeParticles ? a.alpha * 0.85 : a.alpha;
+        ctx.drawImage(a.sprite, -a.w * 0.5, -a.h * 0.5, a.w, a.h);
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // Occasional golden shooting star gliding diagonally across the website night sky
+      if (!freezeParticles) {
+        if (!shootingStar.active) {
+          shootingStar.cooldown -= dt;
+          if (shootingStar.cooldown <= 0) {
+            shootingStar.active = true;
+            shootingStar.progress = 0;
+            shootingStar.cooldown = 5.2 + Math.random() * 4.5;
+            const fromRight = Math.random() > 0.5;
+            shootingStar.startX = width * (fromRight ? 0.65 + Math.random() * 0.25 : 0.1 + Math.random() * 0.25);
+            shootingStar.startY = height * (0.08 + Math.random() * 0.24);
+            shootingStar.dx = (fromRight ? -1 : 1) * width * (0.28 + Math.random() * 0.14);
+            shootingStar.dy = height * (0.14 + Math.random() * 0.12);
+          }
+        } else {
+          shootingStar.progress += dt * 1.15;
+          if (shootingStar.progress >= 1) {
+            shootingStar.active = false;
+          } else {
+            const u = shootingStar.progress;
+            const ease = u * (2 - u);
+            const hx = shootingStar.startX + shootingStar.dx * ease;
+            const hy = shootingStar.startY + shootingStar.dy * ease;
+            const tx = hx - shootingStar.dx * 0.16;
+            const ty = hy - shootingStar.dy * 0.16;
+            const fade = Math.sin(u * Math.PI);
+
+            ctx.globalAlpha = fade * 0.82;
+            ctx.strokeStyle = '#FFF3C4';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(tx, ty);
+            ctx.lineTo(hx, hy);
+            ctx.stroke();
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.arc(hx, hy, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
       }
 
       // Twinkling stars using static styles + globalAlpha (zero string allocation)

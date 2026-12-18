@@ -25,26 +25,45 @@ export function LowerWonderlandBackdrop() {
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 z-0 select-none overflow-hidden"
     >
-      {/* 1. Unified Continuous Multi-Zone Color Field (zero sub-container seams) */}
+      {/* 1. Unified Continuous Site-Wide Aurora & Winter Color Field (zero sub-container seams) */}
       <div
         className="absolute inset-0"
         style={{
           backgroundImage: [
-            'radial-gradient(ellipse 68% 15% at 18% 14%, rgba(16, 86, 118, 0.30), transparent 72%)',
-            'radial-gradient(ellipse 64% 15% at 82% 22%, rgba(6, 95, 70, 0.24), transparent 72%)',
-            'radial-gradient(ellipse 56% 12% at 50% 10%, rgba(212, 175, 55, 0.14), transparent 72%)',
-            'radial-gradient(ellipse 66% 16% at 16% 48%, rgba(139, 0, 0, 0.26), transparent 74%)',
-            'radial-gradient(ellipse 66% 16% at 84% 55%, rgba(168, 28, 36, 0.22), transparent 74%)',
-            'radial-gradient(ellipse 58% 14% at 50% 52%, rgba(212, 175, 55, 0.12), transparent 74%)',
-            'radial-gradient(ellipse 64% 15% at 22% 80%, rgba(6, 78, 59, 0.24), transparent 74%)',
-            'radial-gradient(ellipse 68% 15% at 80% 84%, rgba(212, 175, 55, 0.16), transparent 74%)',
-            'radial-gradient(ellipse 58% 14% at 50% 90%, rgba(139, 0, 0, 0.16), transparent 74%)',
+            'radial-gradient(ellipse 75% 18% at 20% 10%, rgba(16, 152, 136, 0.24), transparent 74%)',
+            'radial-gradient(ellipse 72% 18% at 80% 18%, rgba(56, 189, 248, 0.18), transparent 74%)',
+            'radial-gradient(ellipse 68% 16% at 48% 28%, rgba(124, 58, 237, 0.18), transparent 74%)',
+            'radial-gradient(ellipse 72% 18% at 18% 46%, rgba(16, 138, 114, 0.22), transparent 74%)',
+            'radial-gradient(ellipse 70% 18% at 82% 54%, rgba(168, 28, 36, 0.22), transparent 74%)',
+            'radial-gradient(ellipse 66% 16% at 50% 62%, rgba(99, 102, 241, 0.16), transparent 74%)',
+            'radial-gradient(ellipse 74% 18% at 22% 78%, rgba(6, 118, 92, 0.24), transparent 74%)',
+            'radial-gradient(ellipse 72% 18% at 80% 86%, rgba(212, 175, 55, 0.18), transparent 74%)',
+            'radial-gradient(ellipse 64% 16% at 50% 92%, rgba(139, 0, 0, 0.14), transparent 74%)',
           ].join(', '),
           maskImage:
             'linear-gradient(to bottom, transparent 0%, black 7%, black 93%, transparent 100%)',
           WebkitMaskImage:
             'linear-gradient(to bottom, transparent 0%, black 7%, black 93%, transparent 100%)',
         }}
+      />
+
+      {/* 1b. Slow Drifting Full-Span Aurora Ribbons Spanning All Lower Sections */}
+      <div
+        className={`absolute inset-x-[-10%] top-[6%] h-[480px] bg-[radial-gradient(ellipse_62%_46%_at_38%_50%,rgba(20,184,166,0.16),rgba(56,189,248,0.08)_46%,transparent_76%)] ${
+          reducedMotion ? '' : 'aurora-ribbon'
+        }`}
+      />
+      <div
+        className={`absolute inset-x-[-10%] top-[36%] h-[520px] bg-[radial-gradient(ellipse_64%_46%_at_64%_50%,rgba(124,58,237,0.14),rgba(16,185,129,0.08)_48%,transparent_76%)] ${
+          reducedMotion ? '' : 'aurora-ribbon'
+        }`}
+        style={reducedMotion ? undefined : { animationDelay: '-6s' }}
+      />
+      <div
+        className={`absolute inset-x-[-10%] top-[68%] h-[480px] bg-[radial-gradient(ellipse_64%_46%_at_34%_50%,rgba(16,185,129,0.15),rgba(212,175,55,0.08)_48%,transparent_76%)] ${
+          reducedMotion ? '' : 'aurora-ribbon'
+        }`}
+        style={reducedMotion ? undefined : { animationDelay: '-11s' }}
       />
 
       {/* 2. Softly Feathered Diagonal Gallery Stage Spotlights (fade both top & bottom) */}

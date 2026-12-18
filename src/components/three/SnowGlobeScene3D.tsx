@@ -1,12 +1,26 @@
-import { memo, useEffect, useMemo, useRef } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, OrbitControls } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import * as THREE from 'three';
+import { christmasAudio } from '../../audio/christmasAudio';
 import { SNOW_GLOBES } from '../../data/christmasContent';
 import { useContextLostHandler } from '../../hooks/useContextLostHandler';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { FrameloopSynchronizer } from './CinematicEnvironment';
+import {
+  CandyCanesCastlePath,
+  CastleGateWreath,
+  ChaletSnowman3D,
+  FrozenIceSkatingPond,
+  PedestalChaseLedRing,
+  PedestalEngravedRimBand,
+  PedestalFrontVelvetBow,
+  RestingSleighAndReindeer,
+  TreeFairyLightsHelix,
+  computeCastleWindowFlicker,
+  parseRecipientInscription,
+} from './SnowGlobeDecorations3D';
 
 interface SnowGlobeScene3DProps {
   selectedGlobeId: string;
@@ -20,11 +34,6 @@ interface SnowGlobeScene3DProps {
 }
 
 const GRAND_SPHERE_RADIUS = 2.15;
-
-const COLLAR_BEADS = Array.from({ length: 28 }, (_, i) => {
-  const angle = (i / 28) * Math.PI * 2;
-  return [Math.cos(angle) * 1.755, -1.045, Math.sin(angle) * 1.755] as [number, number, number];
-});
 
 const COLLAR_WREATH_CLUSTERS = Array.from({ length: 18 }, (_, i) => {
   const angle = (i / 18) * Math.PI * 2 + Math.PI / 18;
@@ -485,7 +494,7 @@ function CrystalOpticalEdge({ radius = GRAND_SPHERE_RADIUS + 0.008 }: { radius?:
   );
 
   return (
-    <mesh position={[0, 0.25, 0]} renderOrder={4}>
+    <mesh position={[0, 0.25, 0]} renderOrder={4} raycast={() => null}>
       <sphereGeometry args={[radius, 64, 48]} />
       <shaderMaterial
         transparent
@@ -584,18 +593,33 @@ function MiniPine({
   );
 }
 
-function MiniatureVillageScene({ tex }: { tex: CrispGlobeTextures }) {
-  const smokeRef = useRef<THREE.Group | null>(null);
+function MiniatureVillageScene({
+  tex,
+  reducedMotion,
+}: {
+  tex: CrispGlobeTextures;
+  reducedMotion: boolean;
+}) {
+  const smokeMeshRef = useRef<THREE.InstancedMesh | null>(null);
+  const smokeDummy = useMemo(() => new THREE.Object3D(), []);
+  const smokeCount = 16;
 
   useFrame((state) => {
-    if (!smokeRef.current) return;
-    const t = state.clock.elapsedTime;
-    smokeRef.current.children.forEach((puff, idx) => {
-      const cycle = (t * 0.45 + idx * 0.33) % 1;
-      puff.position.y = 0.04 + cycle * 0.24;
-      puff.position.x = Math.sin(cycle * Math.PI * 2 + idx) * 0.025;
-      puff.scale.setScalar(0.55 + cycle * 0.85);
-    });
+    if (!smokeMeshRef.current) return;
+    const t = reducedMotion ? 1.2 : state.clock.elapsedTime;
+    for (let i = 0; i < smokeCount; i++) {
+      const cycle = (t * 0.28 + i / smokeCount) % 1;
+      const puffScale = Math.pow(Math.sin(cycle * Math.PI), 0.72) * (0.72 + cycle * 1.15);
+      smokeDummy.position.set(
+        Math.sin(cycle * Math.PI * 2 + i * 0.85) * (0.015 + cycle * 0.055),
+        0.02 + cycle * 0.56,
+        Math.cos(cycle * Math.PI * 1.5 + i) * (0.01 + cycle * 0.035)
+      );
+      smokeDummy.scale.setScalar(Math.max(0.001, puffScale));
+      smokeDummy.updateMatrix();
+      smokeMeshRef.current.setMatrixAt(i, smokeDummy.matrix);
+    }
+    smokeMeshRef.current.instanceMatrix.needsUpdate = true;
   });
 
   return (
@@ -651,14 +675,22 @@ function MiniatureVillageScene({ tex }: { tex: CrispGlobeTextures }) {
             <boxGeometry args={[0.118, 0.03, 0.118]} />
             <meshStandardMaterial map={tex.snowMap} color="#F2F7FD" roughness={0.58} />
           </mesh>
-          <group ref={smokeRef} position={[0, 0.16, 0]}>
-            {[0, 1, 2].map((i) => (
-              <mesh key={i}>
-                <dodecahedronGeometry args={[0.026, 0]} />
-                <meshStandardMaterial color="#E5EEFA" roughness={0.9} />
-              </mesh>
-            ))}
-          </group>
+          <instancedMesh
+            ref={smokeMeshRef}
+            args={[undefined, undefined, smokeCount]}
+            position={[0, 0.16, 0]}
+          >
+            <sphereGeometry args={[0.036, 12, 12]} />
+            <meshStandardMaterial
+              color="#F4F8FF"
+              emissive="#B8D4F5"
+              emissiveIntensity={0.18}
+              transparent
+              opacity={0.58}
+              roughness={0.95}
+              depthWrite={false}
+            />
+          </instancedMesh>
         </group>
 
         <mesh position={[-0.08, 0.22, 0.214]}>
@@ -703,36 +735,11 @@ function MiniatureVillageScene({ tex }: { tex: CrispGlobeTextures }) {
         ))}
       </group>
 
-      <group position={[0.31, 0.04, 0.27]}>
-        <mesh position={[0, 0.06, 0]} castShadow>
-          <sphereGeometry args={[0.072, 16, 14]} />
-          <meshStandardMaterial map={tex.snowMap} color="#F5F9FE" roughness={0.58} />
-        </mesh>
-        <mesh position={[0, 0.15, 0]} castShadow>
-          <sphereGeometry args={[0.052, 16, 14]} />
-          <meshStandardMaterial map={tex.snowMap} color="#F7FAFF" roughness={0.56} />
-        </mesh>
-        <mesh position={[0, 0.22, 0]} castShadow>
-          <sphereGeometry args={[0.038, 14, 12]} />
-          <meshStandardMaterial map={tex.snowMap} color="#FFFFFF" roughness={0.54} />
-        </mesh>
-        <mesh position={[0, 0.185, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.039, 0.012, 8, 16]} />
-          <meshStandardMaterial color="#C81E1E" roughness={0.62} />
-        </mesh>
-        <mesh position={[0, 0.22, 0.045]} rotation={[Math.PI / 2, 0, 0]}>
-          <coneGeometry args={[0.008, 0.035, 8]} />
-          <meshStandardMaterial color="#EA580C" roughness={0.6} />
-        </mesh>
-        <mesh position={[0, 0.258, 0]}>
-          <cylinderGeometry args={[0.024, 0.024, 0.04, 12]} />
-          <meshStandardMaterial color="#181F2C" roughness={0.55} />
-        </mesh>
-        <mesh position={[0, 0.242, 0]}>
-          <cylinderGeometry args={[0.042, 0.042, 0.008, 14]} />
-          <meshStandardMaterial color="#181F2C" roughness={0.55} />
-        </mesh>
-      </group>
+      <ChaletSnowman3D
+        position={[0.31, 0.04, 0.27]}
+        rotationY={-0.35}
+        snowMap={tex.snowMap}
+      />
 
       <group position={[-0.36, 0.02, 0.25]}>
         <mesh position={[0, 0.18, 0]} castShadow>
@@ -754,7 +761,26 @@ function MiniatureVillageScene({ tex }: { tex: CrispGlobeTextures }) {
   );
 }
 
-function MiniatureCastleScene({ tex }: { tex: CrispGlobeTextures }) {
+function MiniatureCastleScene({
+  tex,
+  reducedMotion,
+}: {
+  tex: CrispGlobeTextures;
+  reducedMotion: boolean;
+}) {
+  const windowMatsRef = useRef<Array<THREE.MeshBasicMaterial | null>>([]);
+  const warmWindowBase = useMemo(() => new THREE.Color('#FFE08C'), []);
+
+  useFrame((state) => {
+    if (reducedMotion) return;
+    const t = state.clock.elapsedTime;
+    windowMatsRef.current.forEach((mat, idx) => {
+      if (!mat) return;
+      const flicker = computeCastleWindowFlicker(idx, t, reducedMotion);
+      mat.color.copy(warmWindowBase).multiplyScalar(flicker);
+    });
+  });
+
   return (
     <group>
       <mesh position={[0, 0.08, -0.1]} castShadow receiveShadow>
@@ -817,8 +843,9 @@ function MiniatureCastleScene({ tex }: { tex: CrispGlobeTextures }) {
 
         <mesh position={[0, 0.09, 0.175]}>
           <boxGeometry args={[0.11, 0.16, 0.016]} />
-          <meshBasicMaterial color="#FFD06B" toneMapped={false} />
+          <meshStandardMaterial color="#4A2716" roughness={0.78} />
         </mesh>
+        <CastleGateWreath position={[0, 0.205, 0.184]} />
         {[
           { pos: [-0.095, 0.27, 0.175] as [number, number, number], size: [0.055, 0.11] as [number, number], rotY: 0 },
           { pos: [0.095, 0.27, 0.175] as [number, number, number], size: [0.055, 0.11] as [number, number], rotY: 0 },
@@ -828,10 +855,18 @@ function MiniatureCastleScene({ tex }: { tex: CrispGlobeTextures }) {
         ].map((w, i) => (
           <mesh key={i} position={w.pos} rotation={[0, w.rotY, 0]}>
             <planeGeometry args={w.size} />
-            <meshBasicMaterial color="#FFE08C" toneMapped={false} />
+            <meshBasicMaterial
+              ref={(el) => {
+                windowMatsRef.current[i] = el;
+              }}
+              color="#FFE08C"
+              toneMapped={false}
+            />
           </mesh>
         ))}
       </group>
+
+      <CandyCanesCastlePath />
 
       <mesh position={[0, 0.016, 0.34]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <circleGeometry args={[0.34, 32]} />
@@ -913,7 +948,13 @@ function CathedralGift({
   );
 }
 
-function MiniatureCathedralScene({ tex }: { tex: CrispGlobeTextures }) {
+function MiniatureCathedralScene({
+  tex,
+  reducedMotion,
+}: {
+  tex: CrispGlobeTextures;
+  reducedMotion: boolean;
+}) {
   const garlandGeo = useMemo(() => createHelixGarlandGeometry(), []);
   const starRef = useRef<THREE.Mesh | null>(null);
 
@@ -971,6 +1012,7 @@ function MiniatureCathedralScene({ tex }: { tex: CrispGlobeTextures }) {
           roughness={0.14}
         />
       </mesh>
+      <TreeFairyLightsHelix reducedMotion={reducedMotion} />
 
       {MINI_TREE_BAUBLES.map((b, i) => (
         <mesh key={i} position={b.pos}>
@@ -1047,7 +1089,7 @@ function GlobeInternalSnow3D({
   reducedMotion: boolean;
 }) {
   const meshRef = useRef<THREE.InstancedMesh | null>(null);
-  const count = 160;
+  const count = 220;
 
   const particles = useMemo(
     () =>
@@ -1086,12 +1128,13 @@ function GlobeInternalSnow3D({
 
     for (let i = 0; i < count; i++) {
       const p = particles[i];
-      p.y -= p.speed * (1 + energy * 0.65) * dt;
+      p.y -= p.speed * (1 + energy * 0.45) * dt;
       if (energy > 0.02) {
-        p.angle += (2.1 + energy * 5.2) * dt;
-        p.y += Math.sin(p.angle * 2) * energy * 0.7 * dt;
+        // Vigorous vortex swirl and upward lift when user stirs the crystal globe
+        p.angle += (2.5 + energy * 8.2) * dt;
+        p.y += (0.72 + Math.sin(p.angle * 3 + t * 4.2) * 0.45) * energy * 1.15 * dt;
       } else {
-        p.angle += 0.32 * dt;
+        p.angle += 0.34 * dt;
       }
 
       if (p.y < -0.78) p.y = 1.96;
@@ -1099,7 +1142,8 @@ function GlobeInternalSnow3D({
 
       const dy = p.y - 0.25;
       const maxXZ = Math.sqrt(Math.max(0.08, 1.94 * 1.94 - dy * dy));
-      const r = Math.min(p.r, maxXZ);
+      const swirlRadius = energy > 0.02 ? p.r * (0.85 + Math.sin(p.angle * 2) * 0.14) : p.r;
+      const r = Math.min(swirlRadius, maxXZ);
 
       dummy.position.set(Math.cos(p.angle) * r, p.y, Math.sin(p.angle) * r);
       dummy.rotation.set(t * p.spin, p.angle, t * 0.4);
@@ -1241,10 +1285,16 @@ const UnifiedCrystalSnowGlobe = memo(function UnifiedCrystalSnowGlobe({
 }) {
   const pedestalGeo = useMemo(() => createGrandPedestalGeometry(), []);
   const snowTerrainGeo = useMemo(() => createSnowTerrainGeometry(1.66), []);
+  const rimInscription = useMemo(() => parseRecipientInscription(), []);
   const groupRef = useRef<THREE.Group | null>(null);
   const shakeEnergyRef = useRef(0);
   const lastShakeCount = useRef(shakeCount);
   const invalidate = useThree((s) => s.invalidate);
+
+  const triggerSnowSwirl = useCallback((energy = 1.0) => {
+    shakeEnergyRef.current = Math.max(shakeEnergyRef.current, energy);
+    christmasAudio.playChime('globe');
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -1296,7 +1346,7 @@ const UnifiedCrystalSnowGlobe = memo(function UnifiedCrystalSnowGlobe({
         onClick={(e) => {
           e.stopPropagation();
           if (e.delta > 5) return;
-          shakeEnergyRef.current = 1.0;
+          triggerSnowSwirl(1.0);
         }}
         onPointerOver={(e) => {
           e.stopPropagation();
@@ -1320,12 +1370,9 @@ const UnifiedCrystalSnowGlobe = memo(function UnifiedCrystalSnowGlobe({
         <torusGeometry args={[1.735, 0.072, 18, 72]} />
         <meshStandardMaterial color="#E8C55A" metalness={0.9} roughness={0.18} envMapIntensity={1.65} />
       </mesh>
-      {COLLAR_BEADS.map((pos, idx) => (
-        <mesh key={idx} position={pos}>
-          <sphereGeometry args={[0.036, 10, 10]} />
-          <meshStandardMaterial color="#FFF0B8" metalness={0.92} roughness={0.16} />
-        </mesh>
-      ))}
+      <PedestalChaseLedRing reducedMotion={reducedMotion} />
+      <PedestalFrontVelvetBow />
+      <PedestalEngravedRimBand inscription={rimInscription} />
 
       {/* Miniature Evergreen & Red Winter Berry Collar Garland */}
       {COLLAR_WREATH_CLUSTERS.map((c, idx) => (
@@ -1390,13 +1437,24 @@ const UnifiedCrystalSnowGlobe = memo(function UnifiedCrystalSnowGlobe({
         onClick={(e) => {
           e.stopPropagation();
           if (e.delta > 5) return;
-          shakeEnergyRef.current = 1.0;
+          triggerSnowSwirl(1.0);
         }}
       >
         <meshStandardMaterial map={tex.snowMap} color="#F2F7FD" roughness={0.6} />
       </mesh>
 
       <CentralAlpineRidge tex={tex} />
+
+      <group
+        onClick={(e) => {
+          if (e.delta > 5) return;
+          e.stopPropagation();
+          triggerSnowSwirl(1.0);
+        }}
+      >
+        <FrozenIceSkatingPond snowMap={tex.snowMap} glowSprite={tex.glowSprite} />
+        <RestingSleighAndReindeer />
+      </group>
 
       <group
         rotation={[0, 0, 0]}
@@ -1407,7 +1465,7 @@ const UnifiedCrystalSnowGlobe = memo(function UnifiedCrystalSnowGlobe({
         }}
       >
         <group position={[0, -0.85, 0.78]} scale={1.16}>
-          <MiniatureCastleScene tex={tex} />
+          <MiniatureCastleScene tex={tex} reducedMotion={reducedMotion} />
         </group>
       </group>
 
@@ -1420,7 +1478,7 @@ const UnifiedCrystalSnowGlobe = memo(function UnifiedCrystalSnowGlobe({
         }}
       >
         <group position={[0, -0.85, 0.84]} scale={1.16}>
-          <MiniatureVillageScene tex={tex} />
+          <MiniatureVillageScene tex={tex} reducedMotion={reducedMotion} />
         </group>
       </group>
 
@@ -1433,13 +1491,13 @@ const UnifiedCrystalSnowGlobe = memo(function UnifiedCrystalSnowGlobe({
         }}
       >
         <group position={[0, -0.85, 0.76]} scale={1.18}>
-          <MiniatureCathedralScene tex={tex} />
+          <MiniatureCathedralScene tex={tex} reducedMotion={reducedMotion} />
         </group>
       </group>
 
       <GlobeInternalSnow3D shakeEnergyRef={shakeEnergyRef} reducedMotion={reducedMotion} />
 
-      <mesh position={[0, 0.25, 0]} renderOrder={3}>
+      <mesh position={[0, 0.25, 0]} renderOrder={3} raycast={() => null}>
         <sphereGeometry args={[GRAND_SPHERE_RADIUS, 64, 48]} />
         <meshPhysicalMaterial
           color="#FFFFFF"

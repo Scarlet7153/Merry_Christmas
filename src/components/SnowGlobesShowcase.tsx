@@ -105,7 +105,7 @@ export function SnowGlobesShowcase() {
 
       {/* Unified 360° 3D Crystal Snow Globe Seamlessly Integrated Into Night Backdrop */}
       <div className="relative mt-6">
-        <div className="relative h-[540px] w-full bg-[radial-gradient(ellipse_at_50%_46%,rgba(34,78,138,0.34),rgba(212,175,55,0.09)_38%,transparent_68%)] sm:h-[680px]">
+        <div className="relative h-[540px] w-full sm:h-[680px]">
           {canUseWebGL && !contextLost && shouldMountWebGL ? (
             <WebGLErrorBoundary fallback={fallback}>
               <Suspense
