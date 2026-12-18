@@ -1,18 +1,22 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { WISHES_COPY, WISH_CARDS } from '../data/christmasContent';
 import { WishCard3D } from './WishCard3D';
 
+function readUrlRecipient(): string {
+  if (typeof window === 'undefined') return '';
+  return (new URLSearchParams(window.location.search).get('to') ?? '').trim().slice(0, 24);
+}
+
 /**
- * Staggered gallery of 4 interactive 3D hinged Christmas wishing cards.
+ * Staggered gallery of 4 handcrafted 3D hinged Christmas wishing cards.
  */
 export function ChristmasWishes() {
   const [openCardIds, setOpenCardIds] = useState<string[]>([]);
+  const recipientName = useMemo(() => readUrlRecipient(), []);
 
   const toggleCard = (id: string) => {
-    setOpenCardIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
+    setOpenCardIds((prev) => (prev.includes(id) ? [] : [id]));
   };
 
   return (
@@ -39,15 +43,20 @@ export function ChristmasWishes() {
 
       {/* Staggered asymmetric 2-column showcase (avoids uniform flat grid cliché) */}
       <div className="mt-14 grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-x-10 md:gap-y-12 md:pb-12">
-        {WISH_CARDS.map((card, index) => (
-          <WishCard3D
-            key={card.id}
-            card={card}
-            isOpen={openCardIds.includes(card.id)}
-            onToggle={toggleCard}
-            offsetClass={index % 2 === 1 ? 'md:translate-y-10' : ''}
-          />
-        ))}
+        {WISH_CARDS.map((card, index) => {
+          const isOpen = openCardIds.includes(card.id);
+          return (
+            <WishCard3D
+              key={card.id}
+              card={card}
+              isOpen={isOpen}
+              onToggle={toggleCard}
+              recipientName={recipientName}
+              dimmed={openCardIds.length > 0 && !isOpen}
+              offsetClass={index % 2 === 1 ? 'md:translate-y-10' : ''}
+            />
+          );
+        })}
       </div>
     </section>
   );

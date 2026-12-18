@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, OrbitControls } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
@@ -1285,11 +1285,20 @@ const UnifiedCrystalSnowGlobe = memo(function UnifiedCrystalSnowGlobe({
 }) {
   const pedestalGeo = useMemo(() => createGrandPedestalGeometry(), []);
   const snowTerrainGeo = useMemo(() => createSnowTerrainGeometry(1.66), []);
-  const rimInscription = useMemo(() => parseRecipientInscription(), []);
+  const [rimInscription, setRimInscription] = useState(() => parseRecipientInscription());
   const groupRef = useRef<THREE.Group | null>(null);
   const shakeEnergyRef = useRef(0);
   const lastShakeCount = useRef(shakeCount);
   const invalidate = useThree((s) => s.invalidate);
+
+  useEffect(() => {
+    const onRecipientChange = (ev: Event) => {
+      const search = (ev as CustomEvent<string>).detail ?? '';
+      setRimInscription(parseRecipientInscription(search));
+    };
+    window.addEventListener('xmas-recipient-change', onRecipientChange);
+    return () => window.removeEventListener('xmas-recipient-change', onRecipientChange);
+  }, []);
 
   const triggerSnowSwirl = useCallback((energy = 1.0) => {
     shakeEnergyRef.current = Math.max(shakeEnergyRef.current, energy);

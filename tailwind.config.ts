@@ -19,8 +19,9 @@ const config: Config = {
       fontFamily: {
         display: ['"Cinzel"', '"Playfair Display"', 'Georgia', 'serif'],
         editorial: ['"Playfair Display"', 'Georgia', 'serif'],
-        script: ['"Great Vibes"', '"Playfair Display"', 'cursive'],
-        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+        script: ['"Dancing Script"', '"Great Vibes"', 'cursive'],
+        letter: ['"Be Vietnam Pro"', '"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+        sans: ['"Plus Jakarta Sans"', '"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
         gold: '0 0 36px rgba(212, 175, 55, 0.28)',
