@@ -1,5 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import gsap from 'gsap';
 import { describe, expect, it } from 'vitest';
 import {
   ENVELOPE_TIMELINE_CONFIG,
@@ -12,7 +13,7 @@ describe('EnvelopeLetter 6-step 3D timeline & state machine', () => {
     const user = userEvent.setup();
     const phases: string[] = [];
 
-    render(
+    const { container } = render(
       <EnvelopeLetter
         title="Thư Gửi Bạn"
         content="Chúc bạn một mùa Giáng Sinh bình an và ngập tràn tiếng cười."
@@ -20,6 +21,15 @@ describe('EnvelopeLetter 6-step 3D timeline & state machine', () => {
         onPhaseChange={(phase) => phases.push(phase)}
       />
     );
+
+    // Front V-pocket must never carry a full rectangle border (would draw a horizontal bar across the emerging letter)
+    const frontPocket = container.querySelector('[data-envelope-front="true"]');
+    expect(frontPocket).not.toBeNull();
+    expect(frontPocket?.className).not.toMatch(/\bborder\b/);
+
+    // Stocking front cuff & knitted sock wrap the lower portion of the tucked envelope
+    const stockingFront = container.querySelector('[data-stocking-front="true"]');
+    expect(stockingFront).not.toBeNull();
 
     const openBtn = screen.getByRole('button', { name: 'Mở thư' });
     expect(openBtn).toHaveAttribute('tabindex', '0');
@@ -37,6 +47,38 @@ describe('EnvelopeLetter 6-step 3D timeline & state machine', () => {
     ).toBeInTheDocument();
   });
 
+  it('keeps portal visible while closing and drops inline letter z-index before re-entering the V-pocket', async () => {
+    const user = userEvent.setup();
+    const phases: string[] = [];
+
+    render(
+      <EnvelopeLetter
+        title="Giáng Sinh An Lành"
+        content="Lời chúc ấm áp đêm Noel."
+        onPhaseChange={(phase) => phases.push(phase)}
+      />
+    );
+
+    const openBtn = screen.getByRole('button', { name: 'Mở thư' });
+    await user.click(openBtn);
+
+    // Fast-forward active GSAP timelines to completion so state transitions cleanly to 'opened'
+    await act(async () => {
+      gsap.globalTimeline.getChildren(false, false, true).forEach((tl) => tl.progress(1));
+    });
+
+    expect(phases).toContain('opened');
+
+    const closeBtn = screen.getByRole('button', { name: 'Đóng bức thư' });
+    await user.click(closeBtn);
+
+    expect(phases).toContain('closing');
+    const dialog = screen.getByRole('dialog', { name: /Giáng Sinh An Lành/i, hidden: true });
+    const overlay = dialog.parentElement;
+    expect(overlay?.className).not.toContain('invisible');
+    expect(overlay?.className).toContain('pointer-events-none');
+  });
+
   it('computes viewport-safe responsive scale for mobile 360px and desktop screens', () => {
     expect(ENVELOPE_TIMELINE_CONFIG.flapDuration).toBe(0.6);
     expect(ENVELOPE_TIMELINE_CONFIG.slideStart).toBe(0.5);
@@ -48,15 +90,14 @@ describe('EnvelopeLetter 6-step 3D timeline & state machine', () => {
       360,
       640
     );
-    expect(mobile.targetScale).toBeGreaterThanOrEqual(1);
-    expect(mobile.targetScale).toBeLessThanOrEqual(1.2);
+    expect(mobile.targetScale).toBe(1);
 
     const desktop = computeLetterFlightMetrics(
       { left: 200, top: 300, width: 310, height: 190 },
       1440,
       900
     );
-    expect(desktop.targetScale).toBeGreaterThan(1.4);
-    expect(desktop.targetScale).toBeLessThanOrEqual(1.62);
+    expect(desktop.targetScale).toBeCloseTo(1.18, 2);
+    expect(desktop.startScale).toBeGreaterThanOrEqual(0.55);
   });
 });

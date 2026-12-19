@@ -9,10 +9,20 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import gsap from 'gsap';
-import { Sparkles, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import type { WishCardTheme } from '../types/christmas';
-import { CardCornerFiligree, NoelPostageStamp, WaxSealEmblem } from './WishCardOrnaments';
+import {
+  CardCornerFiligree,
+  NoelPostageStamp,
+  OpenedCardBookmark,
+  WaxSealEmblem,
+} from './WishCardOrnaments';
+import {
+  ChristmasStockingBackLayer,
+  ChristmasStockingClipsLayer,
+  ChristmasStockingFrontLayer,
+} from './ChristmasStocking';
 
 export type EnvelopeState = 'closed' | 'opening' | 'opened' | 'closing';
 
@@ -20,20 +30,20 @@ export type EnvelopeState = 'closed' | 'opening' | 'opened' | 'closing';
  * Centralized Timeline & Visual Configuration (easy to customize duration, easing, sizes, and colors).
  */
 export const ENVELOPE_TIMELINE_CONFIG = {
-  // Step 1 (0.0s -> 0.6s): Triangular envelope flap rotates X from 0 -> 180deg; passes 90deg at 0.3s to swap z-index
+  // Bước 1 (0.0s -> 0.6s): Nắp bì thư mở rotateX(0 -> 180deg); quá 90° (0.3s) đưa z-index nắp xuống sau thư
   flapDuration: 0.6,
   flapZSwapAt: 0.3,
-  // Step 2 (0.5s -> 1.2s): Letter slides upward out of the V-cut envelope pocket
+  // Bước 2 (0.5s -> 1.2s): Bức thư hiện bên trong khe túi và trượt lên nhô khỏi miệng bì
   slideStart: 0.5,
   slideDuration: 0.7,
-  // Step 3 (1.2s -> 1.4s): Letter z-index raises cleanly above front envelope pocket
+  // Bước 3 (1.2s -> 1.4s): Đổi z-index thư lên trên thân trước bì thư
   letterZRaiseAt: 1.2,
-  // Step 4 & 5 (1.4s -> 2.2s): Parallel flight to center screen + backdrop fade-in + envelope exit down
+  // Bước 4 & 5 song song (1.4s -> 2.2s): Bay ra giữa màn hình + nền overlay fade-in + bì thư trượt xuống ẩn đi
   flyStart: 1.4,
   flyDuration: 0.8,
-  // Step 6 (2.2s -> 2.9s): Tri-fold letter unfolds top & bottom panels (stagger 0.15s) then reveals text
+  // Bước 6 (2.2s -> 2.9s): Mở hai cánh giấy gập + duỗi lá thư liền mạch và fade-in nội dung chữ
   unfoldStart: 2.2,
-  unfoldDuration: 0.48,
+  unfoldDuration: 0.5,
   unfoldStagger: 0.15,
   paperColor: '#fdf8ee',
 } as const;
@@ -44,51 +54,61 @@ export const ENVELOPE_THEME_CONFIG: Record<
     envelopeSurface: string;
     backFill: string;
     pocketFill: string;
+    pocketShade: string;
     flapFill: string;
     border: string;
     accentText: string;
     paperBorder: string;
+    outerFrameBg: string;
   }
 > = {
   'red-velvet': {
     envelopeSurface:
       'bg-[radial-gradient(circle_at_30%_20%,#a61515_0%,#8B0000_58%,#4c0303_100%)]',
     backFill: '#4A0404',
-    pocketFill: '#7D0606',
-    flapFill: '#A21313',
-    border: 'border-[#D4AF37]/65',
+    pocketFill: '#7F0808',
+    pocketShade: '#690404',
+    flapFill: '#9B1010',
+    border: 'border-[#D4AF37]/70',
     accentText: 'text-[#F6E29D]',
     paperBorder: 'border-[#D4AF37]/55',
+    outerFrameBg: 'bg-[linear-gradient(155deg,#8F0A0A_0%,#5B0404_100%)]',
   },
   emerald: {
     envelopeSurface:
       'bg-[radial-gradient(circle_at_70%_20%,#0b6b52_0%,#064E3B_60%,#032b20_100%)]',
     backFill: '#022219',
-    pocketFill: '#054434',
-    flapFill: '#09674F',
-    border: 'border-[#D4AF37]/60',
+    pocketFill: '#064736',
+    pocketShade: '#043629',
+    flapFill: '#09634C',
+    border: 'border-[#D4AF37]/65',
     accentText: 'text-[#F6E29D]',
     paperBorder: 'border-[#D4AF37]/50',
+    outerFrameBg: 'bg-[linear-gradient(155deg,#075742_0%,#032B20_100%)]',
   },
   'champagne-gold': {
     envelopeSurface:
       'bg-[radial-gradient(circle_at_35%_25%,#e7c96b_0%,#C99F2E_58%,#7c5c0e_100%)]',
     backFill: '#614507',
-    pocketFill: '#B3881E',
-    flapFill: '#D8AC3B',
-    border: 'border-[#FFFDF7]/65',
+    pocketFill: '#BA8F24',
+    pocketShade: '#9B7317',
+    flapFill: '#D4A838',
+    border: 'border-[#FFFDF7]/70',
     accentText: 'text-[#FFFDF7]',
-    paperBorder: 'border-[#8B0000]/40',
+    paperBorder: 'border-[#B88920]/45',
+    outerFrameBg: 'bg-[linear-gradient(155deg,#C89D2C_0%,#7A5A0C_100%)]',
   },
   'snow-pine': {
     envelopeSurface:
       'bg-[radial-gradient(circle_at_60%_20%,#163257_0%,#0A1E38_60%,#051020_100%)]',
     backFill: '#040C18',
-    pocketFill: '#0C213D',
-    flapFill: '#143259',
-    border: 'border-[#F6E29D]/55',
+    pocketFill: '#0D2340',
+    pocketShade: '#08182E',
+    flapFill: '#14335A',
+    border: 'border-[#F6E29D]/60',
     accentText: 'text-[#F6E29D]',
     paperBorder: 'border-[#D4AF37]/50',
+    outerFrameBg: 'bg-[linear-gradient(155deg,#122B4D_0%,#061324_100%)]',
   },
 };
 
@@ -97,7 +117,7 @@ export interface EnvelopeLetterProps {
   title: string;
   /** Primary body copy of the letter (supports accented Vietnamese characters) */
   content: string;
-  /** Optional italic English or secondary quote displayed in the bottom fold */
+  /** Optional italic English or secondary quote displayed in the letter */
   subtitleEn?: string;
   /** Small eyebrow label above the letter heading */
   badgeLabel?: string;
@@ -105,7 +125,7 @@ export interface EnvelopeLetterProps {
   coverTitle?: string;
   /** Subtitle displayed below the cover title */
   coverSubtitle?: string;
-  /** Handwritten signature printed in the bottom fold */
+  /** Handwritten signature printed at the bottom of the letter */
   signature?: string;
   /** Optional recipient greeting ("Gửi tặng <name>,") */
   recipientName?: string;
@@ -137,29 +157,28 @@ export function computeLetterFlightMetrics(
   rect: { left: number; top: number; width: number; height: number },
   viewportW: number,
   viewportH: number
-): { startX: number; startY: number; targetScale: number } {
+): { startX: number; startY: number; startScale: number; targetScale: number } {
   const safeW = rect.width > 0 ? rect.width : 288;
   const safeH = rect.height > 0 ? rect.height : 176;
+  const portalBaseW = Math.min(viewportW * 0.9, 520);
   const curCenterX = rect.left + safeW / 2;
-  // At t=1.4s the letter has slid upward by 60% of its height out of the pocket
-  const curCenterY = rect.top + safeH / 2 - safeH * 0.6;
+  // Matches inlineLetter's cleared position right above the envelope mouth (`yPercent: -108`)
+  const curCenterY = rect.top + safeH / 2 - safeH * 1.08;
 
   const startX = rect.width > 0 ? curCenterX - viewportW / 2 : 0;
   const startY = rect.width > 0 ? curCenterY - viewportH / 2 : 80;
+  const startScale = Math.max(0.4, Math.min(0.85, safeW / (portalBaseW || 520)));
 
-  // Responsive target scale: grows toward ~1.65x while capping inside mobile 360px viewport
-  const unfoldedEstimateH = safeH * 2.25;
-  const maxByWidth = (viewportW * 0.9) / safeW;
-  const maxByHeight = (viewportH * 0.86) / unfoldedEstimateH;
-  const targetScale = Math.max(1.0, Math.min(1.62, maxByWidth, maxByHeight));
+  // Keeps the centered letter framed crisply inside both 360px phones and desktop viewports
+  const targetScale = Math.max(1.0, Math.min(1.18, (viewportW * 0.92) / 480, (viewportH * 0.86) / 440));
 
-  return { startX, startY, targetScale };
+  return { startX, startY, startScale, targetScale };
 }
 
 /**
- * Interactive 3D Envelope-to-Letter component implementing a strict 6-step animation timeline
- * (~2.9s open / reverse on close) with `closed -> opening -> opened -> closing -> closed` locking,
- * GPU-friendly 3D CSS transforms via GSAP, and full `prefers-reduced-motion` support.
+ * Interactive 3D Envelope-to-Letter component implementing a 6-step animation timeline
+ * (~2.9s open / reverse on close) with opaque envelope pockets (no see-through bleed),
+ * seamless tri-fold reveal onto one continuous framed parchment letter, and full accessibility.
  */
 export function EnvelopeLetter({
   title,
@@ -211,16 +230,17 @@ export function EnvelopeLetter({
 
   const portalBackdropRef = useRef<HTMLDivElement | null>(null);
   const portalLetterRef = useRef<HTMLDivElement | null>(null);
-  const topFoldRef = useRef<HTMLDivElement | null>(null);
-  const bottomFoldRef = useRef<HTMLDivElement | null>(null);
-  const letterFadeGroupRef = useRef<HTMLDivElement | null>(null);
+  const paperSheetRef = useRef<HTMLDivElement | null>(null);
+  const topUnfoldWingRef = useRef<HTMLDivElement | null>(null);
+  const bottomUnfoldWingRef = useRef<HTMLDivElement | null>(null);
+  const letterContentRef = useRef<HTMLDivElement | null>(null);
 
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
 
   const isLocked = phase === 'opening' || phase === 'closing';
+  const isPortalVisible = phase !== 'closed';
   const isAccessibleOpen = phase === 'opening' || phase === 'opened';
 
-  // Cleanup GSAP timeline on unmount
   useEffect(() => {
     return () => {
       timelineRef.current?.kill();
@@ -246,9 +266,10 @@ export function EnvelopeLetter({
     const inlineLetter = inlineLetterRef.current;
     const backdrop = portalBackdropRef.current;
     const portalLetter = portalLetterRef.current;
-    const topFold = topFoldRef.current;
-    const bottomFold = bottomFoldRef.current;
-    const textGroup = letterFadeGroupRef.current;
+    const paperSheet = paperSheetRef.current;
+    const topWing = topUnfoldWingRef.current;
+    const bottomWing = bottomUnfoldWingRef.current;
+    const contentEl = letterContentRef.current;
 
     if (
       !shell ||
@@ -256,8 +277,9 @@ export function EnvelopeLetter({
       !inlineLetter ||
       !backdrop ||
       !portalLetter ||
-      !topFold ||
-      !bottomFold
+      !paperSheet ||
+      !topWing ||
+      !bottomWing
     ) {
       updatePhase('opened');
       return;
@@ -268,24 +290,25 @@ export function EnvelopeLetter({
     const rect = inlineLetter.getBoundingClientRect();
     const vw = typeof window !== 'undefined' ? window.innerWidth : 1024;
     const vh = typeof window !== 'undefined' ? window.innerHeight : 768;
-    const { startX, startY, targetScale } = computeLetterFlightMetrics(rect, vw, vh);
+    const { startX, startY, startScale, targetScale } = computeLetterFlightMetrics(rect, vw, vh);
 
-    // Initialize clean 3D starting transforms before playing
+    // Closed initial state: inner letter stays completely hidden (`opacity: 0`) so cover never shows text bleed
     gsap.set(flap, { rotationX: 0, zIndex: 40 });
     if (seal) gsap.set(seal, { opacity: 1, scale: 1 });
-    gsap.set(inlineLetter, { yPercent: 0, zIndex: 20, opacity: 1 });
+    gsap.set(inlineLetter, { yPercent: 0, zIndex: 25, opacity: 0 });
     gsap.set(shell, { y: 0, opacity: 1 });
     gsap.set(backdrop, { opacity: 0 });
     gsap.set(portalLetter, {
       opacity: 0,
       x: startX,
       y: startY,
-      scale: 1,
+      scale: startScale,
       rotation: -3,
     });
-    gsap.set(topFold, { rotationX: -180 });
-    gsap.set(bottomFold, { rotationX: 180 });
-    if (textGroup) gsap.set(textGroup, { opacity: 0 });
+    gsap.set(paperSheet, { scaleY: 0.72 });
+    gsap.set(topWing, { rotationX: 0, opacity: 1 });
+    gsap.set(bottomWing, { rotationX: 0, opacity: 1 });
+    if (contentEl) gsap.set(contentEl, { opacity: 0, y: 8 });
 
     const tl = gsap.timeline({
       paused: true,
@@ -301,7 +324,7 @@ export function EnvelopeLetter({
       },
     });
 
-    // BƯỚC 1 (0.0s -> 0.6s): Nắp bì thư mở rotateX(0 -> 180deg); khi quá 90° (0.3s) đưa z-index xuống dưới thư
+    // BƯỚC 1 (0.0s -> 0.6s): Nắp bì thư mở rotateX(0 -> 180deg); quá 90° (0.3s) đổi z-index xuống 15 (dưới thư 25, trên lưng 10)
     if (seal) {
       tl.to(seal, { opacity: 0, scale: 0.55, duration: 0.22, ease: 'power2.out' }, 0);
     }
@@ -310,19 +333,30 @@ export function EnvelopeLetter({
       { rotationX: 180, duration: cfg.flapDuration, ease: 'power2.inOut', force3D: true },
       0
     );
-    tl.set(flap, { zIndex: 10 }, cfg.flapZSwapAt);
+    tl.set(flap, { zIndex: 15 }, cfg.flapZSwapAt);
 
-    // BƯỚC 2 (0.5s -> 1.2s): Bức thư trượt lên nhô 60% khỏi miệng túi chữ V
+    // BƯỚC 2 (0.5s -> 1.15s): Tờ thư hiện trong khe và trượt lên -60% vẫn nằm gọn sau mặt trước chữ V (z-25 < z-30)
     tl.to(
       inlineLetter,
-      { yPercent: -60, duration: cfg.slideDuration, ease: 'power2.out', force3D: true },
+      { opacity: 1, duration: 0.16, ease: 'none' },
+      cfg.flapZSwapAt + 0.08
+    );
+    tl.to(
+      inlineLetter,
+      { yPercent: -60, duration: 0.65, ease: 'power1.out', force3D: true },
       cfg.slideStart
     );
 
-    // BƯỚC 3 (1.2s -> 1.4s): Đổi z-index thư lên trên cùng (trên thân trước bì thư)
-    tl.set(inlineLetter, { zIndex: 55 }, cfg.letterZRaiseAt);
+    // BƯỚC 3 (1.15s -> 1.4s): Kéo nốt lá thư thoát hẳn khỏi miệng bì (-108%) rồi mới nâng z-index lên 55
+    // Khi đóng thư (reverse), z-index tự hạ về 25 trước khi tụt xuống khe nên thư luôn chui lọt vào trong túi chữ V
+    tl.to(
+      inlineLetter,
+      { yPercent: -108, duration: 0.23, ease: 'power2.inOut', force3D: true },
+      1.15
+    );
+    tl.set(inlineLetter, { zIndex: 55 }, 1.38);
 
-    // BƯỚC 4 & 5 SONG SONG (1.4s -> 2.2s): Chuyển sang Portal bay ra giữa màn hình + Overlay fade-in + Bì thư trượt xuống mờ dần
+    // BƯỚC 4 & 5 SONG SONG (1.4s -> 2.2s): Thư bay từ vị trí phong bì ra giữa màn hình + overlay fade-in
     tl.set(inlineLetter, { opacity: 0 }, cfg.flyStart);
     tl.set(portalLetter, { opacity: 1 }, cfg.flyStart);
 
@@ -350,22 +384,27 @@ export function EnvelopeLetter({
       cfg.flyStart
     );
 
-    // BƯỚC 6 (2.2s -> 2.9s): Thư gấp 3 lần lượt mở cánh trên (-180->0) & cánh dưới (+180->0, stagger 0.15s) rồi hiện chữ
+    // BƯỚC 6 (2.2s -> 2.9s): Duỗi tờ thư liền mạch & lật mở hai cánh gập trên/dưới (stagger 0.15s), sau đó hiện nội dung
     tl.to(
-      topFold,
-      { rotationX: 0, duration: cfg.unfoldDuration, ease: 'power2.out', force3D: true },
+      paperSheet,
+      { scaleY: 1, duration: cfg.unfoldDuration + 0.12, ease: 'power2.out', force3D: true },
       cfg.unfoldStart
     );
     tl.to(
-      bottomFold,
-      { rotationX: 0, duration: cfg.unfoldDuration, ease: 'power2.out', force3D: true },
+      topWing,
+      { rotationX: -175, opacity: 0, duration: cfg.unfoldDuration, ease: 'power2.out', force3D: true },
+      cfg.unfoldStart
+    );
+    tl.to(
+      bottomWing,
+      { rotationX: 175, opacity: 0, duration: cfg.unfoldDuration, ease: 'power2.out', force3D: true },
       cfg.unfoldStart + cfg.unfoldStagger
     );
-    if (textGroup) {
+    if (contentEl) {
       tl.to(
-        textGroup,
-        { opacity: 1, duration: 0.28, ease: 'power2.out' },
-        cfg.unfoldStart + cfg.unfoldStagger + 0.25
+        contentEl,
+        { opacity: 1, y: 0, duration: 0.34, ease: 'power2.out' },
+        cfg.unfoldStart + cfg.unfoldStagger + 0.22
       );
     }
 
@@ -390,7 +429,6 @@ export function EnvelopeLetter({
     timelineRef.current.reverse();
   }, [controlledOpen, onOpenChange, reducedMotion, updatePhase]);
 
-  // Sync external `isOpen` prop changes if caller resets/toggles from parent
   useLayoutEffect(() => {
     if (controlledOpen === undefined) return;
     if (controlledOpen && phaseRef.current === 'closed') {
@@ -413,7 +451,6 @@ export function EnvelopeLetter({
     startCloseSequence();
   }, [isLocked, startCloseSequence]);
 
-  // Close with Escape key when fully opened
   useEffect(() => {
     if (phase !== 'opened') return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -425,31 +462,33 @@ export function EnvelopeLetter({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleCloseClick, phase]);
 
-  // Portal Stage (Steps 4, 5, 6): Tri-fold letter floating cleanly over blurred dark overlay
+  // Portal Stage (Steps 4, 5, 6): Unified Single-Sheet Atelier Letter with Fold Wings
   const portalOverlay = (
     <div
       aria-hidden={!isAccessibleOpen}
       onClick={phase === 'opened' ? handleCloseClick : undefined}
       className={
-        isAccessibleOpen
-          ? 'fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6'
+        isPortalVisible
+          ? `fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 ${
+              phase === 'opened' ? '' : 'pointer-events-none'
+            }`
           : 'invisible pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6'
       }
       style={{ perspective: '1200px' }}
     >
-      {/* Bước 5 Overlay Backdrop: rgba(0,0,0,.62) + blur, fade-in 1.4s -> 2.2s */}
+      {/* Bước 5 Overlay Backdrop: nền tối mờ blur fade-in 1.4s -> 2.2s */}
       <div
         ref={portalBackdropRef}
         aria-hidden="true"
         className="absolute inset-0 bg-black/65 backdrop-blur-md"
         style={{
-          opacity: reducedMotion ? (isAccessibleOpen ? 1 : 0) : 0,
+          opacity: reducedMotion ? (isPortalVisible ? 1 : 0) : 0,
           willChange: 'opacity',
           transition: reducedMotion ? 'opacity 0.2s ease' : undefined,
         }}
       />
 
-      {/* Flying Tri-Fold Letter Wrapper */}
+      {/* Unified Center Letter Wrapper */}
       <div
         ref={portalLetterRef}
         role="dialog"
@@ -459,166 +498,171 @@ export function EnvelopeLetter({
         style={{
           transformStyle: 'preserve-3d',
           willChange: 'transform, opacity',
-          width: 'min(78vw, 310px)',
+          width: 'min(90vw, 520px)',
         }}
-        className={`relative z-10 flex flex-col items-stretch text-left ${
+        className={`relative z-10 text-left ${
           reducedMotion
-            ? isAccessibleOpen
+            ? isPortalVisible
               ? 'opacity-100 scale-100'
               : 'opacity-0'
             : ''
         }`}
       >
+        {/* Outer Luxury Colored Velvet/Emerald/Gold Frame Wrapping One Seamless Cream Sheet */}
         <div
-          className="relative flex flex-col"
-          style={{ perspective: '1000px', transformStyle: 'preserve-3d' }}
+          ref={paperSheetRef}
+          style={{
+            transformOrigin: 'center center',
+            transformStyle: 'preserve-3d',
+            willChange: 'transform',
+            transform: reducedMotion ? 'scaleY(1)' : undefined,
+          }}
+          className={`relative rounded-[28px] border-2 ${palette.border} ${palette.outerFrameBg} p-2.5 shadow-[0_30px_70px_rgba(0,0,0,0.78),0_0_40px_rgba(212,175,55,0.22)] sm:p-3.5`}
         >
-          {/* PANEL 1 (Cánh gấp trên): Header + Tem thư + Nút Đóng */}
+          {/* Single Seamless Parchment Page (ZERO horizontal box cuts or heavy mid-card shadows) */}
           <div
-            ref={topFoldRef}
             style={{
-              transformOrigin: 'bottom center',
-              transformStyle: 'preserve-3d',
-              willChange: 'transform',
               backgroundColor: ENVELOPE_TIMELINE_CONFIG.paperColor,
-              transform: reducedMotion ? 'rotateX(0deg)' : undefined,
+              perspective: '1100px',
             }}
-            className={`relative rounded-t-2xl border border-b-0 ${palette.paperBorder} px-4 pb-3 pt-4 text-[#2B1810] shadow-[0_-6px_24px_rgba(0,0,0,0.22)]`}
+            className="relative overflow-hidden rounded-[20px] border border-[#D4AF37]/50 bg-[radial-gradient(circle_at_85%_14%,rgba(255,214,130,0.24),transparent_48%),radial-gradient(circle_at_25%_85%,rgba(246,226,157,0.16),transparent_52%),linear-gradient(180deg,#FFFDF7_0%,#F6EBD4_100%)] px-6 py-6 text-[#2B1810] shadow-[inset_0_2px_18px_rgba(120,82,22,0.1)] sm:px-8 sm:py-7"
           >
-            {/* Front inner printed header face */}
-            <div style={{ backfaceVisibility: 'hidden' }}>
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 bottom-0 h-3 bg-gradient-to-t from-[#A57E36]/18 to-transparent"
-              />
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2">
+            {/* Unfolding Cover Wing Top (steps back via rotateX -175deg at 2.2s) */}
+            <div
+              ref={topUnfoldWingRef}
+              aria-hidden="true"
+              style={{
+                transformOrigin: 'top center',
+                backfaceVisibility: 'hidden',
+                willChange: 'transform, opacity',
+              }}
+              className="pointer-events-none absolute inset-x-0 top-0 z-30 h-1/2 rounded-t-[20px] border-b border-[#D4AF37]/40 bg-[linear-gradient(180deg,#F5E8CD_0%,#EAD6B1_100%)] shadow-[0_8px_18px_rgba(0,0,0,0.12)]"
+            >
+              <div className="flex h-full items-center justify-center">
+                <span className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[#8B0000]/75">
+                  Ateliers Noel · 2026
+                </span>
+              </div>
+            </div>
+
+            {/* Unfolding Cover Wing Bottom (stagger +0.15s via rotateX +175deg) */}
+            <div
+              ref={bottomUnfoldWingRef}
+              aria-hidden="true"
+              style={{
+                transformOrigin: 'bottom center',
+                backfaceVisibility: 'hidden',
+                willChange: 'transform, opacity',
+              }}
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-30 h-1/2 rounded-b-[20px] border-t border-[#D4AF37]/40 bg-[linear-gradient(0deg,#F5E8CD_0%,#EAD6B1_100%)] shadow-[0_-8px_18px_rgba(0,0,0,0.12)]"
+            >
+              <div className="flex h-full items-center justify-center">
+                <span className="font-editorial text-sm italic text-[#7A4E15]/80">
+                  {coverTitle ?? title}
+                </span>
+              </div>
+            </div>
+
+            {/* Unified Inner Gold Filigree Frame & Corner Flourishes */}
+            <div className="pointer-events-none absolute inset-2.5 rounded-2xl border border-[#D4AF37]/45" />
+            <div className="pointer-events-none absolute inset-3.5 rounded-xl border border-dashed border-[#D4AF37]/25" />
+            <CardCornerFiligree toneClass="text-[#B88920]/45" />
+            <OpenedCardBookmark theme={theme} />
+
+            {/* Subtle soft central paper crease (barely perceptible gradient, zero division) */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-6 top-1/2 h-px -translate-y-1/2 bg-gradient-to-r from-transparent via-[#B88920]/15 to-transparent"
+            />
+
+            {/* Cohesive Unified Letter Typography & Actions */}
+            <div
+              ref={letterContentRef}
+              style={{ opacity: reducedMotion ? 1 : 1 }}
+              className="relative z-10 flex flex-col"
+            >
+              {/* Top Row: Badge + Emblem + Title + Stamp + Close X */}
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3.5">
                   {renderHeaderEmblem && (
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#D4AF37]/45 bg-[#FFFDF7]">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#D4AF37]/50 bg-[#FFFDF7] shadow-sm">
                       {renderHeaderEmblem()}
                     </div>
                   )}
                   <div>
-                    <span className="block text-[8px] font-semibold uppercase tracking-[0.2em] text-[#8B0000]">
+                    <span className="block text-[10px] font-semibold uppercase tracking-[0.22em] text-[#8B0000]">
                       {badgeLabel}
                     </span>
-                    <h3 className="font-editorial text-sm font-bold leading-snug text-[#1E140E] sm:text-base">
+                    <h3 className="mt-0.5 font-editorial text-2xl font-bold leading-tight text-[#1E140E] sm:text-[1.75rem]">
                       {title}
                     </h3>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1.5">
-                  <div className="scale-75 origin-right">
-                    <NoelPostageStamp theme={theme} />
-                  </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <NoelPostageStamp theme={theme} />
                   <button
                     type="button"
                     tabIndex={isAccessibleOpen ? 0 : -1}
                     onClick={handleCloseClick}
                     aria-label={closeAriaLabel}
-                    className="rounded-full border border-[#D4AF37]/50 bg-[#FFFDF7] p-1 text-[#8B0000] shadow-sm transition-colors hover:bg-[#8B0000] hover:text-[#FFFDF7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B0000]"
+                    className="rounded-full border border-[#D4AF37]/55 bg-[#FFFDF7] p-2 text-[#8B0000] shadow-sm transition-colors hover:bg-[#8B0000] hover:text-[#FFFDF7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B0000]"
                   >
-                    <X className="h-3.5 w-3.5" strokeWidth={1.8} />
+                    <X className="h-4 w-4" strokeWidth={1.8} />
                   </button>
                 </div>
               </div>
-            </div>
 
-            {/* Outer folded paper back face seen while flying folded before unfold */}
-            <div
-              aria-hidden="true"
-              style={{
-                backfaceVisibility: 'hidden',
-                transform: 'rotateX(180deg)',
-                backgroundColor: '#F3E5C8',
-              }}
-              className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center rounded-t-2xl border border-[#D4AF37]/45 p-3 text-center"
-            >
-              <span className="text-[8px] font-semibold uppercase tracking-[0.24em] text-[#8B0000]">
-                Ateliers Noel · 2026
-              </span>
-              <span className="mt-1 font-editorial text-xs italic text-[#7A4E15]">
-                {coverTitle ?? title}
-              </span>
-            </div>
-          </div>
+              {/* Diamond Divider */}
+              <div className="my-4 flex items-center gap-2.5">
+                <span className="h-px flex-1 bg-gradient-to-r from-[#D4AF37]/80 via-[#D4AF37]/30 to-transparent" />
+                <span className="text-[10px] text-[#B88920]" aria-hidden="true">◆</span>
+                <span className="h-px w-20 bg-gradient-to-l from-[#D4AF37]/45 to-transparent" />
+              </div>
 
-          {/* PANEL 2 (Thân thư giữa): Lời chào & Nội dung chính */}
-          <div
-            style={{
-              backgroundColor: ENVELOPE_TIMELINE_CONFIG.paperColor,
-              boxShadow: '0 22px 48px rgba(0, 0, 0, 0.52)',
-            }}
-            className={`relative z-10 border-x ${palette.paperBorder} px-4 py-3 text-[#2B1810]`}
-          >
-            <div
-              ref={letterFadeGroupRef}
-              style={{ opacity: reducedMotion ? 1 : 1 }}
-            >
-              <div className="mb-2 h-px w-full bg-gradient-to-r from-[#D4AF37]/70 via-[#D4AF37]/25 to-transparent" />
+              {/* Optional Personal Greeting */}
               {trimmedRecipient && (
-                <p className="mb-1 font-script text-base font-semibold text-[#8B0000]">
+                <p className="mb-2 font-script text-2xl font-semibold text-[#8B0000]">
                   Gửi tặng {trimmedRecipient},
                 </p>
               )}
-              <p className="font-letter text-xs leading-relaxed text-[#352016] sm:text-[13px]">
+
+              {/* Body Message */}
+              <p className="font-letter text-sm leading-relaxed text-[#352016] sm:text-[15.5px]">
                 {content}
               </p>
-            </div>
-          </div>
 
-          {/* PANEL 3 (Cánh gấp dưới - stagger 0.15s): Trích dẫn + Chữ ký + Nút thao tác */}
-          <div
-            ref={bottomFoldRef}
-            style={{
-              transformOrigin: 'top center',
-              transformStyle: 'preserve-3d',
-              willChange: 'transform',
-              backgroundColor: ENVELOPE_TIMELINE_CONFIG.paperColor,
-              transform: reducedMotion ? 'rotateX(0deg)' : undefined,
-            }}
-            className={`relative rounded-b-2xl border border-t-0 ${palette.paperBorder} px-4 pb-4 pt-2.5 text-[#2B1810] shadow-[0_18px_36px_rgba(0,0,0,0.4)]`}
-          >
-            {/* Front inner footer face */}
-            <div style={{ backfaceVisibility: 'hidden' }}>
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-0 h-3 bg-gradient-to-b from-[#A57E36]/18 to-transparent"
-              />
+              {/* English Calligraphic Quote */}
               {subtitleEn && (
-                <blockquote className="mb-2.5 rounded-r-lg border-l-2 border-[#D4AF37]/70 bg-[#FFFDF7]/80 px-2.5 py-1.5 font-editorial text-[11px] italic text-[#7A4E15]">
+                <blockquote className="mt-4 rounded-r-xl border-l-2 border-[#D4AF37]/75 bg-[#FFFDF7]/70 px-4 py-2.5 font-editorial text-sm italic text-[#7A4E15] shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]">
                   &ldquo;{subtitleEn}&rdquo;
                 </blockquote>
               )}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#D4AF37]/30 pt-2.5">
-                <span className="font-script text-base font-bold text-[#8B0000]">
-                  {signature}
-                </span>
-                <div className="flex items-center gap-1.5">
+
+              {/* Signature & Action Controls */}
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#D4AF37]/35 pt-4">
+                <div>
+                  <span className="block font-script text-2xl font-bold leading-none text-[#8B0000]">
+                    {signature}
+                  </span>
+                  <span className="mt-1 block text-[9px] font-semibold uppercase tracking-[0.22em] text-[#8B6A2B]/80">
+                    Atelier Edition · 2026
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
                   {renderFooterActions?.({ isAccessibleOpen })}
                   <button
                     type="button"
                     tabIndex={isAccessibleOpen ? 0 : -1}
                     onClick={handleCloseClick}
-                    className="rounded-full border border-[#8B0000]/30 bg-[#FFFDF7] px-2.5 py-1 text-[10px] font-semibold text-[#8B0000] transition-colors hover:bg-[#8B0000] hover:text-[#FFFDF7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B0000]"
+                    className="rounded-full border border-[#8B0000]/30 bg-[#FFFDF7] px-3.5 py-1.5 text-xs font-semibold text-[#8B0000] shadow-sm transition-colors hover:bg-[#8B0000] hover:text-[#FFFDF7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B0000]"
                   >
                     ✕ Đóng
                   </button>
                 </div>
               </div>
             </div>
-
-            {/* Outer folded paper back face */}
-            <div
-              aria-hidden="true"
-              style={{
-                backfaceVisibility: 'hidden',
-                transform: 'rotateX(180deg)',
-                backgroundColor: '#EFE0BF',
-              }}
-              className="pointer-events-none absolute inset-0 rounded-b-2xl border border-[#D4AF37]/40"
-            />
           </div>
         </div>
       </div>
@@ -628,17 +672,16 @@ export function EnvelopeLetter({
   return (
     <div
       className={`relative flex justify-center transition-opacity duration-300 ${
-        dimmed ? 'opacity-75' : 'opacity-100'
-      }`}
+        phase !== 'closed' ? 'z-30' : 'z-10'
+      } ${dimmed ? 'opacity-75' : 'opacity-100'}`}
     >
-      {/* Responsive Envelope Shell (~320x220px ratio, floats gently when closed) */}
+      {/* Responsive Stocking + Envelope Assembly (floats gently like a hung stocking when closed) */}
       <div
         ref={envelopeShellRef}
-        className={`relative w-[min(82vw,360px)] aspect-[320/220] select-none ${
+        className={`relative w-[min(86vw,356px)] aspect-[360/390] select-none ${
           phase === 'closed' && !reducedMotion ? 'envelope-float' : ''
         }`}
         style={{
-          perspective: '1000px',
           willChange: 'transform, opacity',
         }}
       >
@@ -648,159 +691,170 @@ export function EnvelopeLetter({
           disabled={isLocked}
           onClick={handleOpenClick}
           aria-label={buttonAriaLabel}
-          className="group relative h-full w-full rounded-2xl text-left shadow-[0_22px_45px_rgba(0,0,0,0.58)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6E29D]"
-          style={{ transformStyle: 'preserve-3d' }}
+          className="group relative h-full w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6E29D] focus-visible:ring-offset-4 focus-visible:ring-offset-[#071426]"
         >
-          {/* Layer 1 (z-0): Thân sau bì thư (back) */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-2xl border border-[#D4AF37]/45"
-            style={{ backgroundColor: palette.backFill }}
-          />
-
-          {/* Layer 2 (z-20 -> z-55): Bức thư nằm bên trong (letter) trượt lên -60% khỏi miệng túi */}
-          <div
-            ref={inlineLetterRef}
-            aria-hidden="true"
-            style={{
-              backgroundColor: ENVELOPE_TIMELINE_CONFIG.paperColor,
-              willChange: 'transform, opacity',
-              zIndex: 20,
-            }}
-            className={`pointer-events-none absolute inset-x-4 bottom-3 top-4 flex flex-col items-center justify-center rounded-xl border ${palette.paperBorder} p-4 text-center shadow-[0_10px_28px_rgba(0,0,0,0.42)]`}
-          >
-            <div className="pointer-events-none absolute inset-2 rounded-lg border border-[#D4AF37]/40" />
-            <span className="text-[8px] font-bold uppercase tracking-[0.24em] text-[#8B0000]">
-              {badgeLabel}
-            </span>
-            <p className="mt-1 font-editorial text-sm font-bold text-[#1E140E] sm:text-base">
-              {title}
-            </p>
-            <p className="mt-1 font-script text-sm text-[#7A4E15]">
-              {coverTitle ?? 'Thư Giáng Sinh'}
-            </p>
+          {/* Layer 0 (z-4): Dây treo vàng, đèn fairy ấm áp, quai tất dệt & lòng cổ tất */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ zIndex: 4 }}>
+            <ChristmasStockingBackLayer theme={theme} />
           </div>
 
-          {/* Layer 3 (z-30): Thân trước bì thư dạng chữ V hai cánh chéo (front) che thư */}
+          {/* Envelope Stage Tucked Upright Inside the Plush Stocking Cuff */}
           <div
-            aria-hidden="true"
-            className={`pointer-events-none absolute inset-0 z-30 overflow-hidden rounded-2xl border ${palette.border}`}
+            className="pointer-events-none absolute left-[26%] top-[7%] w-[61%] aspect-[320/220]"
+            style={{ perspective: '1000px' }}
           >
-            <svg viewBox="0 0 320 220" preserveAspectRatio="none" className="h-full w-full">
-              {/* Left & right folded side wings + bottom pocket overlap */}
-              <polygon points="0,0 160,116 0,220" fill={palette.pocketFill} fillOpacity="0.92" />
-              <polygon points="320,0 160,116 320,220" fill={palette.pocketFill} fillOpacity="0.86" />
-              <polygon points="0,220 160,104 320,220" fill={palette.pocketFill} />
-              <polyline
-                points="0,0 160,116 320,0"
-                fill="none"
-                stroke="#D4AF37"
-                strokeOpacity="0.45"
-                strokeWidth="1.2"
-              />
-              <polyline
-                points="0,220 160,104 320,220"
-                fill="none"
-                stroke="#F6E29D"
-                strokeOpacity="0.42"
-                strokeWidth="1.2"
-              />
-            </svg>
+            {/* Layer 1 (z-10): Thân sau bì thư hoàn toàn đục & viền vàng ngoài */}
+            <div
+              aria-hidden="true"
+              className={`pointer-events-none absolute inset-0 overflow-hidden rounded-2xl border ${palette.border}`}
+              style={{ backgroundColor: palette.backFill, zIndex: 10 }}
+            />
 
-            <CardCornerFiligree toneClass="text-[#F6E29D]/55" />
-
-            {/* Lower Pocket Title & "Chạm để mở" Hint */}
-            <div className="absolute inset-x-0 bottom-3.5 flex flex-col items-center px-4 text-center">
-              {coverTitle && (
-                <p className={`font-display text-sm font-semibold tracking-[0.14em] sm:text-base ${palette.accentText}`}>
-                  {coverTitle}
-                </p>
-              )}
-              {coverSubtitle && (
-                <p className="font-editorial text-[11px] italic text-[#FFFDF7]/85">
-                  {coverSubtitle}
-                </p>
-              )}
-              <span className="mt-1.5 inline-flex items-center gap-1 rounded-full border border-[#F6E29D]/35 bg-[#071426]/80 px-3 py-0.5 text-[9px] font-medium uppercase tracking-[0.18em] text-[#FFFDF7]/90 transition-colors group-hover:border-[#F6E29D] group-hover:text-[#F6E29D]">
-                <Sparkles className="h-2.5 w-2.5 text-[#F6E29D]" />
-                <span>Chạm để mở</span>
+            {/* Layer 2 (z-25 -> z-55): Bức thư nằm trong khe bì, trượt lên qua cổ tất khi mở */}
+            <div
+              ref={inlineLetterRef}
+              aria-hidden="true"
+              style={{
+                backgroundColor: ENVELOPE_TIMELINE_CONFIG.paperColor,
+                willChange: 'transform, opacity',
+                zIndex: 25,
+                opacity: 0,
+              }}
+              className={`pointer-events-none absolute inset-x-3 bottom-2.5 top-3 flex flex-col items-center justify-center rounded-xl border ${palette.paperBorder} p-3 text-center shadow-[0_10px_28px_rgba(0,0,0,0.42)]`}
+            >
+              <div className="pointer-events-none absolute inset-1.5 rounded-lg border border-[#D4AF37]/40" />
+              <span className="text-[7px] font-bold uppercase tracking-[0.22em] text-[#8B0000]">
+                {badgeLabel}
               </span>
+              <p className="mt-0.5 font-editorial text-xs font-bold text-[#1E140E] sm:text-sm">
+                {title}
+              </p>
+              <p className="mt-0.5 font-script text-xs text-[#7A4E15]">
+                {coverTitle ?? 'Thư Giáng Sinh'}
+              </p>
             </div>
-          </div>
 
-          {/* Layer 4 (z-40 -> z-10 sau 90deg): Nắp tam giác trên cùng xoay rotateX(0 -> 180deg) quanh top center */}
-          <div
-            ref={flapRef}
-            aria-hidden="true"
-            style={{
-              transformOrigin: 'top center',
-              transformStyle: 'preserve-3d',
-              willChange: 'transform',
-              zIndex: 40,
-              filter: 'drop-shadow(0 8px 14px rgba(0,0,0,0.4))',
-            }}
-            className="pointer-events-none absolute inset-x-0 top-0 h-[56%] rounded-t-2xl"
-          >
-            {/* Outer face of flap (overflow-hidden kept inside face, never on preserve-3d parent) */}
-            <div style={{ backfaceVisibility: 'hidden' }} className="h-full w-full overflow-hidden rounded-t-2xl">
-              <svg viewBox="0 0 320 124" preserveAspectRatio="none" className="h-full w-full">
-                <defs>
-                  <linearGradient id={flapGradId} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={palette.flapFill} />
-                    <stop offset="100%" stopColor="#071426" stopOpacity="0.22" />
-                  </linearGradient>
-                </defs>
-                <polygon points="0,0 320,0 160,122" fill={palette.flapFill} />
-                <polygon points="0,0 320,0 160,122" fill={`url(#${flapGradId})`} fillOpacity="0.3" />
+            {/* Layer 3 (z-30): Thân trước bì thư hoàn toàn ĐỤC dạng chữ V hai cánh chéo (tucked inside cuff) */}
+            <div
+              aria-hidden="true"
+              data-envelope-front="true"
+              style={{ zIndex: 30 }}
+              className="pointer-events-none absolute inset-[1px] overflow-hidden rounded-[15px]"
+            >
+              <svg viewBox="0 0 320 220" preserveAspectRatio="none" className="h-full w-full">
+                <polygon points="0,0 160,118 0,220" fill={palette.pocketShade} />
+                <polygon points="320,0 160,118 320,220" fill={palette.pocketShade} />
+                <polygon points="0,220 160,104 320,220" fill={palette.pocketFill} />
                 <polyline
-                  points="1,1 160,121 319,1"
+                  points="0,0 160,118 320,0"
+                  fill="none"
+                  stroke="#D4AF37"
+                  strokeOpacity="0.48"
+                  strokeWidth="1.2"
+                />
+                <polyline
+                  points="0,220 160,104 320,220"
                   fill="none"
                   stroke="#F6E29D"
-                  strokeOpacity="0.6"
-                  strokeWidth="1.4"
-                />
-              </svg>
-              <div className="absolute inset-x-0 top-2.5 flex justify-center">
-                <span className="text-[9px] font-semibold uppercase tracking-[0.25em] text-[#FFFDF7]/85">
-                  Noel Atelier · 2026
-                </span>
-              </div>
-            </div>
-
-            {/* Inner parchment/gold lining visible after flap flips past 90deg */}
-            <div
-              style={{
-                backfaceVisibility: 'hidden',
-                transform: 'rotateX(180deg)',
-              }}
-              className="absolute inset-0 h-full w-full"
-            >
-              <svg viewBox="0 0 320 124" preserveAspectRatio="none" className="h-full w-full">
-                <polygon points="0,124 320,124 160,2" fill="#EBD7AE" />
-                <polyline
-                  points="2,122 160,4 318,122"
-                  fill="none"
-                  stroke="#B88920"
-                  strokeOpacity="0.45"
+                  strokeOpacity="0.44"
                   strokeWidth="1.2"
                 />
               </svg>
+
+              <CardCornerFiligree toneClass="text-[#F6E29D]/55" />
+            </div>
+
+            {/* Layer 4 (z-40 -> z-15 sau 90deg): Nắp tam giác trên cùng (KHÔNG dùng filter để tránh flatten preserve-3d) */}
+            <div
+              ref={flapRef}
+              aria-hidden="true"
+              style={{
+                transformOrigin: 'top center',
+                transformStyle: 'preserve-3d',
+                willChange: 'transform',
+                zIndex: 40,
+              }}
+              className="pointer-events-none absolute inset-x-0 top-0 h-[56%] rounded-t-2xl"
+            >
+              {/* Outer opaque face of flap */}
+              <div
+                style={{
+                  backfaceVisibility: 'hidden',
+                  WebkitBackfaceVisibility: 'hidden',
+                }}
+                className="h-full w-full overflow-hidden rounded-t-2xl"
+              >
+                <svg viewBox="0 0 320 124" preserveAspectRatio="none" className="h-full w-full">
+                  <defs>
+                    <linearGradient id={flapGradId} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={palette.flapFill} />
+                      <stop offset="100%" stopColor={palette.pocketShade} />
+                    </linearGradient>
+                  </defs>
+                  <polygon points="0,0 320,0 160,122" fill={`url(#${flapGradId})`} />
+                  <polyline
+                    points="1,1 160,121 319,1"
+                    fill="none"
+                    stroke="#F6E29D"
+                    strokeOpacity="0.62"
+                    strokeWidth="1.4"
+                  />
+                </svg>
+                <div className="absolute inset-x-0 top-2 flex justify-center">
+                  <span className="text-[7px] font-semibold uppercase tracking-[0.22em] text-[#FFFDF7]/92 sm:text-[8px]">
+                    Noel Atelier · 2026
+                  </span>
+                </div>
+              </div>
+
+              {/* Inner parchment/gold lining visible after flap flips past 90deg */}
+              <div
+                style={{
+                  backfaceVisibility: 'hidden',
+                  WebkitBackfaceVisibility: 'hidden',
+                  transform: 'rotateX(180deg)',
+                }}
+                className="absolute inset-0 h-full w-full overflow-hidden rounded-t-2xl"
+              >
+                <svg viewBox="0 0 320 124" preserveAspectRatio="none" className="h-full w-full">
+                  <polygon points="0,124 320,124 160,2" fill="#EBD7AE" />
+                  <polyline
+                    points="2,122 160,4 318,122"
+                    fill="none"
+                    stroke="#B88920"
+                    strokeOpacity="0.45"
+                    strokeWidth="1.2"
+                  />
+                </svg>
+              </div>
+            </div>
+
+            {/* Center Wax Seal on Flap Tip (well clear above the fluffy stocking cuff) */}
+            <div
+              ref={waxSealRef}
+              aria-hidden="true"
+              style={{ zIndex: 45, willChange: 'transform, opacity', transform: 'translate(-50%, -50%)' }}
+              className="pointer-events-none absolute left-1/2 top-[48%]"
+            >
+              <div className="scale-[0.78] sm:scale-[0.86]">
+                <WaxSealEmblem theme={theme} />
+              </div>
             </div>
           </div>
 
-          {/* Center Wax Seal on Flap Tip (vanishes when opening starts) */}
-          <div
-            ref={waxSealRef}
-            aria-hidden="true"
-            style={{ zIndex: 45, willChange: 'transform, opacity' }}
-            className="pointer-events-none absolute left-1/2 top-[48%] -translate-x-1/2 -translate-y-1/2"
-          >
-            <WaxSealEmblem theme={theme} />
-          </div>
+          {/* Layer 3.5 (z-35): Thân tất len dệt kim, cổ lông kem phủ lên đáy bì thư, tiêu đề & nút chạm */}
+          <ChristmasStockingFrontLayer
+            theme={theme}
+            coverTitle={coverTitle}
+            coverSubtitle={coverSubtitle}
+          />
+
+          {/* Layer 3.8 (z-38): Hai kẹp gỗ kẹp góc trên bì thư vào dây & cành thông quả đỏ */}
+          <ChristmasStockingClipsLayer />
         </button>
       </div>
 
-      {/* Portal overlay so step 4..6 scales unobstructed to center screen */}
+      {/* Portal overlay rendering the opened seamless framed letter centered on screen */}
       {typeof document !== 'undefined'
         ? createPortal(portalOverlay, document.body)
         : portalOverlay}

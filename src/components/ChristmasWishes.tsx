@@ -41,8 +41,8 @@ export function ChristmasWishes() {
         </p>
       </div>
 
-      {/* Staggered asymmetric 2-column showcase (avoids uniform flat grid cliché) */}
-      <div className="mt-14 grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-x-10 md:gap-y-12 md:pb-12">
+      {/* Staggered asymmetric 2-column showcase of hanging Christmas stockings & envelopes */}
+      <div className="mt-14 grid grid-cols-1 gap-10 md:grid-cols-2 md:gap-x-10 md:gap-y-16 md:pb-14">
         {WISH_CARDS.map((card, index) => {
           const isOpen = openCardIds.includes(card.id);
           return (
