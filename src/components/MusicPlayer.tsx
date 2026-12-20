@@ -23,11 +23,13 @@ export function MusicPlayer() {
       'keydown',
       'touchstart',
       'click',
+      'scroll',
     ];
 
     const removeInteractionListeners = () => {
       interactionEvents.forEach((evt) => {
         window.removeEventListener(evt, handleFirstInteraction, true);
+        window.removeEventListener(evt, handleFirstInteraction, false);
       });
     };
 
@@ -36,15 +38,31 @@ export function MusicPlayer() {
         removeInteractionListeners();
         return;
       }
-      void christmasAudio.unlockAudio().then((unlocked) => {
-        if (unlocked) {
-          removeInteractionListeners();
-        }
-      });
+      // Try to resume immediately inside the user gesture, then retry once the
+      // context confirms it is actually running (some browsers resolve resume()
+      // before the state flips).
+      void christmasAudio
+        .unlockAudio()
+        .then((unlocked) => {
+          if (unlocked) {
+            removeInteractionListeners();
+            return;
+          }
+          window.setTimeout(() => {
+            void christmasAudio.unlockAudio().then((retryUnlocked) => {
+              if (retryUnlocked) removeInteractionListeners();
+            });
+          }, 150);
+        })
+        .catch(() => {});
     };
 
+    // capture:true lets scroll still fire on non-scrollable pages (Chrome only
+    // dispatches non-passive wheel/touchmove to capture listeners), so the
+    // fallback list also registers them in bubble phase.
     interactionEvents.forEach((evt) => {
       window.addEventListener(evt, handleFirstInteraction, { capture: true, passive: true });
+      window.addEventListener(evt, handleFirstInteraction, { passive: true });
     });
 
     return () => {

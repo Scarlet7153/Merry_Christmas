@@ -31,6 +31,12 @@ describe('EnvelopeLetter 6-step 3D timeline & state machine', () => {
     const stockingFront = container.querySelector('[data-stocking-front="true"]');
     expect(stockingFront).not.toBeNull();
 
+    // Original 320x220 envelope preserves its aspect ratio while sitting rotated -90deg inside the stocking
+    const envelopeStage = container.querySelector('[data-envelope-stage="true"]') as HTMLElement | null;
+    expect(envelopeStage).not.toBeNull();
+    expect(envelopeStage?.className).toContain('aspect-[320/220]');
+    expect(envelopeStage?.style.transform).toContain('rotate(-90deg)');
+
     const openBtn = screen.getByRole('button', { name: 'Mở thư' });
     expect(openBtn).toHaveAttribute('tabindex', '0');
     expect(openBtn).not.toBeDisabled();
@@ -80,6 +86,7 @@ describe('EnvelopeLetter 6-step 3D timeline & state machine', () => {
   });
 
   it('computes viewport-safe responsive scale for mobile 360px and desktop screens', () => {
+    expect(ENVELOPE_TIMELINE_CONFIG.extractDuration).toBe(0.56);
     expect(ENVELOPE_TIMELINE_CONFIG.flapDuration).toBe(0.6);
     expect(ENVELOPE_TIMELINE_CONFIG.slideStart).toBe(0.5);
     expect(ENVELOPE_TIMELINE_CONFIG.flyStart).toBe(1.4);

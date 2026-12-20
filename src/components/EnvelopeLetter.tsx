@@ -30,7 +30,9 @@ export type EnvelopeState = 'closed' | 'opening' | 'opened' | 'closing';
  * Centralized Timeline & Visual Configuration (easy to customize duration, easing, sizes, and colors).
  */
 export const ENVELOPE_TIMELINE_CONFIG = {
-  // Bước 1 (0.0s -> 0.6s): Nắp bì thư mở rotateX(0 -> 180deg); quá 90° (0.3s) đưa z-index nắp xuống sau thư
+  // Bước 0 (0.0s -> 0.56s): Rút bì thư dọc (-90deg) lên khỏi cổ tất và xoay ngang về 0deg trước khi mở nắp
+  extractDuration: 0.56,
+  // Bước 1 (0.0s -> 0.6s sau bước 0): Nắp bì thư mở rotateX(0 -> 180deg); quá 90° (0.3s) đưa z-index nắp xuống sau thư
   flapDuration: 0.6,
   flapZSwapAt: 0.3,
   // Bước 2 (0.5s -> 1.2s): Bức thư hiện bên trong khe túi và trượt lên nhô khỏi miệng bì
@@ -224,6 +226,7 @@ export function EnvelopeLetter({
 
   // Refs for animated 3D envelope & portal letter elements
   const envelopeShellRef = useRef<HTMLDivElement | null>(null);
+  const envelopeStageRef = useRef<HTMLDivElement | null>(null);
   const flapRef = useRef<HTMLDivElement | null>(null);
   const waxSealRef = useRef<HTMLDivElement | null>(null);
   const inlineLetterRef = useRef<HTMLDivElement | null>(null);
@@ -261,6 +264,7 @@ export function EnvelopeLetter({
 
     const cfg = ENVELOPE_TIMELINE_CONFIG;
     const shell = envelopeShellRef.current;
+    const stage = envelopeStageRef.current;
     const flap = flapRef.current;
     const seal = waxSealRef.current;
     const inlineLetter = inlineLetterRef.current;
@@ -273,6 +277,7 @@ export function EnvelopeLetter({
 
     if (
       !shell ||
+      !stage ||
       !flap ||
       !inlineLetter ||
       !backdrop ||
@@ -287,12 +292,37 @@ export function EnvelopeLetter({
 
     timelineRef.current?.kill();
 
-    const rect = inlineLetter.getBoundingClientRect();
     const vw = typeof window !== 'undefined' ? window.innerWidth : 1024;
     const vh = typeof window !== 'undefined' ? window.innerHeight : 768;
-    const { startX, startY, startScale, targetScale } = computeLetterFlightMetrics(rect, vw, vh);
 
-    // Closed initial state: inner letter stays completely hidden (`opacity: 0`) so cover never shows text bleed
+    // Compute exact post-Step-0 screen geometry (after lifting above cuff & unrotating to 0deg)
+    const stageBox = stage.getBoundingClientRect();
+    const stageW = stage.offsetWidth > 0 ? stage.offsetWidth : 265;
+    const stageH = stage.offsetHeight > 0 ? stage.offsetHeight : 182;
+    const extractY = -Math.round(stageW * 0.66);
+    const extractScale = 1.08;
+    const stageCx = stageBox.width > 0 ? stageBox.left + stageBox.width / 2 : 0;
+    const stageCy = stageBox.height > 0 ? stageBox.top + stageBox.height / 2 : 0;
+    const letterW = stageW * 0.89 * extractScale;
+    const letterH = stageH * 0.87 * extractScale;
+    const resolvedRect =
+      stageBox.width > 0
+        ? {
+            left: stageCx - letterW / 2,
+            top: stageCy + extractY - letterH / 2,
+            width: letterW,
+            height: letterH,
+          }
+        : { left: 0, top: 0, width: 0, height: 0 };
+
+    const { startX, startY, startScale, targetScale } = computeLetterFlightMetrics(
+      resolvedRect,
+      vw,
+      vh
+    );
+
+    // Closed initial state: 320x220 envelope sits rotated -90deg inside the cuff; inner letter invisible
+    gsap.set(stage, { x: 0, y: 0, rotation: -90, scale: 1, zIndex: 18 });
     gsap.set(flap, { rotationX: 0, zIndex: 40 });
     if (seal) gsap.set(seal, { opacity: 1, scale: 1 });
     gsap.set(inlineLetter, { yPercent: 0, zIndex: 25, opacity: 0 });
@@ -324,41 +354,51 @@ export function EnvelopeLetter({
       },
     });
 
-    // BƯỚC 1 (0.0s -> 0.6s): Nắp bì thư mở rotateX(0 -> 180deg); quá 90° (0.3s) đổi z-index xuống 15 (dưới thư 25, trên lưng 10)
+    const base = cfg.extractDuration;
+
+    // BƯỚC 0 (0.0s -> 0.56s): Kéo bì thư 320x220 dựng dọc thoát lên khỏi cổ tất (-158px), đưa z-index lên trên tất rồi xoay ngang 0deg
+    tl.to(stage, { y: extractY, duration: 0.3, ease: 'power2.out', force3D: true }, 0);
+    tl.set(stage, { zIndex: 50 }, 0.26);
+    tl.to(
+      stage,
+      { rotation: 0, scale: extractScale, duration: 0.3, ease: 'power2.inOut', force3D: true },
+      0.26
+    );
+
+    // BƯỚC 1 (+0.0s -> +0.6s): Nắp bì thư mở rotateX(0 -> 180deg); quá 90° đổi z-index xuống 15
     if (seal) {
-      tl.to(seal, { opacity: 0, scale: 0.55, duration: 0.22, ease: 'power2.out' }, 0);
+      tl.to(seal, { opacity: 0, scale: 0.55, duration: 0.22, ease: 'power2.out' }, base);
     }
     tl.to(
       flap,
       { rotationX: 180, duration: cfg.flapDuration, ease: 'power2.inOut', force3D: true },
-      0
+      base
     );
-    tl.set(flap, { zIndex: 15 }, cfg.flapZSwapAt);
+    tl.set(flap, { zIndex: 15 }, base + cfg.flapZSwapAt);
 
-    // BƯỚC 2 (0.5s -> 1.15s): Tờ thư hiện trong khe và trượt lên -60% vẫn nằm gọn sau mặt trước chữ V (z-25 < z-30)
+    // BƯỚC 2 (+0.5s -> +1.15s): Tờ thư hiện trong khe và trượt lên -60% vẫn nằm gọn sau mặt trước chữ V (z-25 < z-30)
     tl.to(
       inlineLetter,
       { opacity: 1, duration: 0.16, ease: 'none' },
-      cfg.flapZSwapAt + 0.08
+      base + cfg.flapZSwapAt + 0.08
     );
     tl.to(
       inlineLetter,
       { yPercent: -60, duration: 0.65, ease: 'power1.out', force3D: true },
-      cfg.slideStart
+      base + cfg.slideStart
     );
 
-    // BƯỚC 3 (1.15s -> 1.4s): Kéo nốt lá thư thoát hẳn khỏi miệng bì (-108%) rồi mới nâng z-index lên 55
-    // Khi đóng thư (reverse), z-index tự hạ về 25 trước khi tụt xuống khe nên thư luôn chui lọt vào trong túi chữ V
+    // BƯỚC 3 (+1.15s -> +1.4s): Kéo nốt lá thư thoát hẳn khỏi miệng bì (-108%) rồi mới nâng z-index lên 55
     tl.to(
       inlineLetter,
       { yPercent: -108, duration: 0.23, ease: 'power2.inOut', force3D: true },
-      1.15
+      base + 1.15
     );
-    tl.set(inlineLetter, { zIndex: 55 }, 1.38);
+    tl.set(inlineLetter, { zIndex: 55 }, base + 1.38);
 
-    // BƯỚC 4 & 5 SONG SONG (1.4s -> 2.2s): Thư bay từ vị trí phong bì ra giữa màn hình + overlay fade-in
-    tl.set(inlineLetter, { opacity: 0 }, cfg.flyStart);
-    tl.set(portalLetter, { opacity: 1 }, cfg.flyStart);
+    // BƯỚC 4 & 5 SONG SONG (+1.4s -> +2.2s): Thư bay từ vị trí phong bì ra giữa màn hình + overlay fade-in
+    tl.set(inlineLetter, { opacity: 0 }, base + cfg.flyStart);
+    tl.set(portalLetter, { opacity: 1 }, base + cfg.flyStart);
 
     tl.to(
       portalLetter,
@@ -371,40 +411,40 @@ export function EnvelopeLetter({
         ease: 'power3.out',
         force3D: true,
       },
-      cfg.flyStart
+      base + cfg.flyStart
     );
     tl.to(
       shell,
       { y: 52, opacity: 0, duration: cfg.flyDuration * 0.9, ease: 'power2.in' },
-      cfg.flyStart
+      base + cfg.flyStart
     );
     tl.to(
       backdrop,
       { opacity: 1, duration: cfg.flyDuration, ease: 'none' },
-      cfg.flyStart
+      base + cfg.flyStart
     );
 
-    // BƯỚC 6 (2.2s -> 2.9s): Duỗi tờ thư liền mạch & lật mở hai cánh gập trên/dưới (stagger 0.15s), sau đó hiện nội dung
+    // BƯỚC 6 (+2.2s -> +2.9s): Duỗi tờ thư liền mạch & lật mở hai cánh gập trên/dưới (stagger 0.15s), sau đó hiện nội dung
     tl.to(
       paperSheet,
       { scaleY: 1, duration: cfg.unfoldDuration + 0.12, ease: 'power2.out', force3D: true },
-      cfg.unfoldStart
+      base + cfg.unfoldStart
     );
     tl.to(
       topWing,
       { rotationX: -175, opacity: 0, duration: cfg.unfoldDuration, ease: 'power2.out', force3D: true },
-      cfg.unfoldStart
+      base + cfg.unfoldStart
     );
     tl.to(
       bottomWing,
       { rotationX: 175, opacity: 0, duration: cfg.unfoldDuration, ease: 'power2.out', force3D: true },
-      cfg.unfoldStart + cfg.unfoldStagger
+      base + cfg.unfoldStart + cfg.unfoldStagger
     );
     if (contentEl) {
       tl.to(
         contentEl,
         { opacity: 1, y: 0, duration: 0.34, ease: 'power2.out' },
-        cfg.unfoldStart + cfg.unfoldStagger + 0.22
+        base + cfg.unfoldStart + cfg.unfoldStagger + 0.22
       );
     }
 
@@ -675,10 +715,10 @@ export function EnvelopeLetter({
         phase !== 'closed' ? 'z-30' : 'z-10'
       } ${dimmed ? 'opacity-75' : 'opacity-100'}`}
     >
-      {/* Responsive Stocking + Envelope Assembly (floats gently like a hung stocking when closed) */}
+      {/* Responsive Extended Stocking + Deeply Tucked 90deg-Rotated 320x220 Envelope */}
       <div
         ref={envelopeShellRef}
-        className={`relative w-[min(86vw,356px)] aspect-[360/390] select-none ${
+        className={`relative w-[min(80vw,340px)] aspect-[340/525] select-none ${
           phase === 'closed' && !reducedMotion ? 'envelope-float' : ''
         }`}
         style={{
@@ -698,10 +738,21 @@ export function EnvelopeLetter({
             <ChristmasStockingBackLayer theme={theme} />
           </div>
 
-          {/* Envelope Stage Tucked Upright Inside the Plush Stocking Cuff */}
+          {/* Original 320x220 Envelope Tucked Deep (~54%) Inside the Elongated Stocking */}
           <div
-            className="pointer-events-none absolute left-[26%] top-[7%] w-[61%] aspect-[320/220]"
-            style={{ perspective: '1000px' }}
+            ref={envelopeStageRef}
+            data-envelope-stage="true"
+            className="pointer-events-none absolute aspect-[320/220]"
+            style={{
+              left: '23.06%',
+              top: '18.44%',
+              width: '78%',
+              transform: 'rotate(-90deg)',
+              transformOrigin: 'center center',
+              perspective: '1000px',
+              willChange: 'transform',
+              zIndex: 18,
+            }}
           >
             {/* Layer 1 (z-10): Thân sau bì thư hoàn toàn đục & viền vàng ngoài */}
             <div
@@ -710,7 +761,7 @@ export function EnvelopeLetter({
               style={{ backgroundColor: palette.backFill, zIndex: 10 }}
             />
 
-            {/* Layer 2 (z-25 -> z-55): Bức thư nằm trong khe bì, trượt lên qua cổ tất khi mở */}
+            {/* Layer 2 (z-25 -> z-55): Bức thư nằm trong khe bì, trượt lên sau khi bì rút khỏi tất & xoay ngang */}
             <div
               ref={inlineLetterRef}
               aria-hidden="true"
@@ -720,9 +771,9 @@ export function EnvelopeLetter({
                 zIndex: 25,
                 opacity: 0,
               }}
-              className={`pointer-events-none absolute inset-x-3 bottom-2.5 top-3 flex flex-col items-center justify-center rounded-xl border ${palette.paperBorder} p-3 text-center shadow-[0_10px_28px_rgba(0,0,0,0.42)]`}
+              className={`pointer-events-none absolute inset-x-4 bottom-3 top-4 flex flex-col items-center justify-center rounded-xl border ${palette.paperBorder} p-3 text-center shadow-[0_10px_28px_rgba(0,0,0,0.42)]`}
             >
-              <div className="pointer-events-none absolute inset-1.5 rounded-lg border border-[#D4AF37]/40" />
+              <div className="pointer-events-none absolute inset-2 rounded-lg border border-[#D4AF37]/40" />
               <span className="text-[7px] font-bold uppercase tracking-[0.22em] text-[#8B0000]">
                 {badgeLabel}
               </span>
@@ -734,7 +785,7 @@ export function EnvelopeLetter({
               </p>
             </div>
 
-            {/* Layer 3 (z-30): Thân trước bì thư hoàn toàn ĐỤC dạng chữ V hai cánh chéo (tucked inside cuff) */}
+            {/* Layer 3 (z-30): Thân trước bì thư hoàn toàn ĐỤC dạng chữ V hai cánh chéo (320x220 chuẩn gốc) */}
             <div
               aria-hidden="true"
               data-envelope-front="true"
@@ -764,7 +815,7 @@ export function EnvelopeLetter({
               <CardCornerFiligree toneClass="text-[#F6E29D]/55" />
             </div>
 
-            {/* Layer 4 (z-40 -> z-15 sau 90deg): Nắp tam giác trên cùng (KHÔNG dùng filter để tránh flatten preserve-3d) */}
+            {/* Layer 4 (z-40 -> z-15 sau 90deg): Nắp tam giác trên cùng bì thư 320x220 (KHÔNG dùng filter) */}
             <div
               ref={flapRef}
               aria-hidden="true"
@@ -801,7 +852,7 @@ export function EnvelopeLetter({
                   />
                 </svg>
                 <div className="absolute inset-x-0 top-2 flex justify-center">
-                  <span className="text-[7px] font-semibold uppercase tracking-[0.22em] text-[#FFFDF7]/92 sm:text-[8px]">
+                  <span className="text-[8px] font-semibold uppercase tracking-[0.24em] text-[#FFFDF7]/92">
                     Noel Atelier · 2026
                   </span>
                 </div>
@@ -829,14 +880,14 @@ export function EnvelopeLetter({
               </div>
             </div>
 
-            {/* Center Wax Seal on Flap Tip (well clear above the fluffy stocking cuff) */}
+            {/* Center Wax Seal on Flap Tip (protruding cleanly above the cuff even when rotated -90deg) */}
             <div
               ref={waxSealRef}
               aria-hidden="true"
               style={{ zIndex: 45, willChange: 'transform, opacity', transform: 'translate(-50%, -50%)' }}
               className="pointer-events-none absolute left-1/2 top-[48%]"
             >
-              <div className="scale-[0.78] sm:scale-[0.86]">
+              <div className="scale-[0.82] sm:scale-[0.9]">
                 <WaxSealEmblem theme={theme} />
               </div>
             </div>
