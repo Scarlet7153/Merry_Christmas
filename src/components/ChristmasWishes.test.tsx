@@ -1,12 +1,17 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { ChristmasWishes } from './ChristmasWishes';
+import {
+  DEFAULT_HEARTH_SETTINGS,
+  computeBulbVisualState,
+} from './fireplace/fireplaceConfig';
+import { exportFireplacePostcardPng } from './fireplace/exportFireplaceCard';
 
-describe('ChristmasWishes', () => {
-  it('renders verbatim heading, Vietnamese intro, and 4 luxury 3D wish cards', async () => {
+describe('ChristmasWishes ("Bên Lò Sưởi Ấm")', () => {
+  it('renders cozy fireplace architecture, neon script sign, 30 LED bulbs, 4 stockings, and bottom dock', async () => {
     const user = userEvent.setup();
-    render(<ChristmasWishes />);
+    const { container } = render(<ChristmasWishes />);
 
     expect(
       screen.getByRole('heading', { name: /A LITTLE CHRISTMAS MAGIC FOR YOU/i })
@@ -17,24 +22,34 @@ describe('ChristmasWishes', () => {
       )
     ).toBeInTheDocument();
 
-    const cards = screen.getAllByRole('button', { name: /Mở thiệp|Open card/i });
-    expect(cards).toHaveLength(4);
+    expect(container.querySelector('[data-fireplace-backdrop="true"]')).not.toBeNull();
+    expect(container.querySelector('[data-hearth-dock="true"]')).not.toBeNull();
+    expect(container.querySelector('[data-neon-sign="true"]')).toHaveTextContent(
+      'Giáng Sinh An Lành'
+    );
+    expect(container.querySelectorAll('[data-led-bulb="true"]')).toHaveLength(30);
 
-    // Hidden interior copy buttons must not sit in tab order while closed
+    const stockings = screen.getAllByRole('button', { name: /Mở thiệp/i });
+    expect(stockings).toHaveLength(4);
+
+    // Hidden interior copy buttons must not sit in tab order while modal is closed
     const hiddenCopyButtons = screen.getAllByRole('button', {
-      name: /Sao chép lời chúc|Copy wish/i,
+      name: /Sao chép lời chúc/i,
       hidden: true,
     });
     expect(hiddenCopyButtons.every((btn) => btn.tabIndex === -1)).toBe(true);
 
-    await user.click(cards[0]);
-    const copyBtns = screen.getAllByRole('button', { name: /Sao chép lời chúc|Copy wish/i });
-    expect(copyBtns.length).toBeGreaterThan(0);
-    expect(copyBtns[0].tabIndex).toBe(0);
-    expect(cards[0].tabIndex).toBe(-1);
+    // Open first stocking -> opens parchment letter modal with Prev/Next & signature
+    await user.click(stockings[0]);
+    expect(screen.getByText(/Người Giữ Lò Sưởi/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Thư sau/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Thư trước/i })).toBeInTheDocument();
+
+    const copyBtn = screen.getByRole('button', { name: /^Sao chép lời chúc$/i });
+    expect(copyBtn.tabIndex).toBe(0);
   });
 
-  it('copies wish text and shows confirmation state', async () => {
+  it('copies wish text, navigates Prev/Next, celebrates on 4/4 opened letters, and responds to dock controls', async () => {
     const user = userEvent.setup();
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', {
@@ -42,14 +57,43 @@ describe('ChristmasWishes', () => {
       configurable: true,
     });
 
-    render(<ChristmasWishes />);
-    const openButtons = screen.getAllByRole('button', { name: /Mở thiệp|Open card/i });
+    const { container } = render(<ChristmasWishes />);
+    const openButtons = screen.getAllByRole('button', { name: /Mở thiệp/i });
     await user.click(openButtons[0]);
 
-    const copyBtn = screen.getByRole('button', { name: /Sao chép lời chúc|Copy wish/i });
+    const copyBtn = screen.getByRole('button', { name: /^Sao chép lời chúc$/i });
     await user.click(copyBtn);
 
     expect(writeText).toHaveBeenCalledTimes(1);
     expect(await screen.findByText(/Đã sao chép/i)).toBeInTheDocument();
+
+    // Navigate through all remaining 3 letters via Next button -> triggers 4/4 rainbow celebration
+    const nextBtn = screen.getByRole('button', { name: /Thư sau/i });
+    await user.click(nextBtn);
+    await user.click(nextBtn);
+    await user.click(nextBtn);
+
+    expect(await screen.findByText(/Bốn Lá Thư Đã Mở ✦/i)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(/Bốn lá thư Giáng Sinh đã mở trọn vẹn/i);
+    expect(container.querySelectorAll('[data-stocking-opened-badge="true"]')).toHaveLength(4);
+
+    // Close modal cleanly and verify dock controls update LED mode
+    await user.click(screen.getByRole('button', { name: /Đóng bức thư/i }));
+    const chaseBtn = screen.getByRole('button', { name: 'Đuổi màu' });
+    fireEvent.click(chaseBtn);
+    expect(chaseBtn).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('computes 5 LED modes accurately and safely handles PNG export invocation', () => {
+    for (const mode of ['chase', 'twinkle', 'wave', 'rainbow', 'warm'] as const) {
+      const b = computeBulbVisualState(3, 30, 1.5, mode, 1.2, 1.1);
+      expect(b.color.length).toBeGreaterThan(0);
+      expect(b.opacity).toBeGreaterThan(0);
+      expect(b.glowRadius).toBeGreaterThan(0);
+    }
+
+    // Ensures export function guards canvas cleanly in jsdom without throwing
+    const result = exportFireplacePostcardPng(DEFAULT_HEARTH_SETTINGS, ['wish-red-velvet'], new Date(), false);
+    expect(result === null || typeof result === 'string').toBe(true);
   });
 });

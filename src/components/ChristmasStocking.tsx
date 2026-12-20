@@ -14,50 +14,49 @@ interface StockingPalette {
 
 const STOCKING_PALETTES: Record<WishCardTheme, StockingPalette> = {
   'red-velvet': {
-    knitLight: '#9E1418',
-    knitMid: '#7D090D',
-    knitDark: '#520306',
+    knitLight: '#A8181D',
+    knitMid: '#820A0F',
+    knitDark: '#540306',
     knitDeep: '#330103',
-    fairIslePrimary: '#F3E7D0',
+    fairIslePrimary: '#F6EAD5',
     fairIsleSecondary: '#D4AF37',
     pillText: 'text-[#F6E29D]',
   },
   emerald: {
-    knitLight: '#0F6B51',
-    knitMid: '#074D3A',
+    knitLight: '#107156',
+    knitMid: '#074F3B',
     knitDark: '#033024',
     knitDeep: '#011D15',
-    fairIslePrimary: '#EAE4C8',
-    fairIsleSecondary: '#A8D5B8',
+    fairIslePrimary: '#EFE7CA',
+    fairIsleSecondary: '#F6D67A',
     pillText: 'text-[#F6E29D]',
   },
   'champagne-gold': {
-    knitLight: '#C59A40',
-    knitMid: '#9B7321',
-    knitDark: '#694B0F',
+    knitLight: '#CFA44D',
+    knitMid: '#A37927',
+    knitDark: '#6D4E10',
     knitDeep: '#442E06',
-    fairIslePrimary: '#FBF1DA',
-    fairIsleSecondary: '#E7C96B',
+    fairIslePrimary: '#FDF3DC',
+    fairIsleSecondary: '#9E1418',
     pillText: 'text-[#FFFDF7]',
   },
   'snow-pine': {
-    knitLight: '#1B3A6A',
-    knitMid: '#10274B',
-    knitDark: '#081730',
+    knitLight: '#1E3F72',
+    knitMid: '#112A50',
+    knitDark: '#081833',
     knitDeep: '#030B1A',
-    fairIslePrimary: '#E5ECF6',
+    fairIslePrimary: '#EAF1FA',
     fairIsleSecondary: '#93C5FD',
     pillText: 'text-[#F6E29D]',
   },
 };
 
 /**
- * Background layer (`z-4`): hanging gold wire, elongated knit loop rising to the
- * left clothespin, warm amber fairy bulb, and deep cuff pocket shadow behind the
- * deeply tucked `-90deg` rotated `320x220` envelope.
+ * Background layer (`z-4`): stitched knit hanging loop rising to the mantel
+ * rope level, antique brass mounting eyelet, and deep dark opening shadow behind
+ * the deeply tucked `-90deg` rotated `320x220` envelope.
  */
 export function ChristmasStockingBackLayer({ theme }: { theme: WishCardTheme }) {
-  const uid = useId();
   const palette = STOCKING_PALETTES[theme];
 
   return (
@@ -66,47 +65,24 @@ export function ChristmasStockingBackLayer({ theme }: { theme: WishCardTheme }) 
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
     >
-      <defs>
-        <radialGradient id={`fairy-${uid}`} cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#FFF7D6" stopOpacity="1" />
-          <stop offset="35%" stopColor="#FFD166" stopOpacity="0.72" />
-          <stop offset="100%" stopColor="#F59E0B" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-
-      {/* Delicate golden wire sweeping across top */}
+      {/* Knitted hanging loop curving neatly up from left cuff edge */}
       <path
-        d="M 8,42 Q 170,74 332,38"
-        fill="none"
-        stroke="#D4AF37"
-        strokeOpacity="0.58"
-        strokeWidth="1.2"
-        strokeDasharray="2 1"
-      />
-
-      {/* Dangling warm amber fairy bulb on left twine */}
-      <path d="M 76,56 L 72,77" stroke="#D4AF37" strokeOpacity="0.72" strokeWidth="1" />
-      <circle cx="72" cy="81" r="14" fill={`url(#fairy-${uid})`} />
-      <circle cx="72" cy="80" r="3" fill="#FFFBEB" />
-
-      {/* Knitted hanging loop curving up from left cuff edge to clothespin */}
-      <path
-        d="M 105,184 C 98,144 102,102 111,68 C 114,62 121,64 120,73 C 116,106 117,144 121,184"
+        d="M 105,184 C 98,142 103,84 114,36 C 117,28 125,30 123,41 C 118,86 117,142 121,184"
         fill="none"
         stroke={palette.knitDark}
-        strokeWidth="8.2"
+        strokeWidth="8.5"
         strokeLinecap="round"
       />
       <path
-        d="M 105,184 C 98,144 102,102 111,68 C 114,62 121,64 120,73 C 116,106 117,144 121,184"
+        d="M 105,184 C 98,142 103,84 114,36 C 117,28 125,30 123,41 C 118,86 117,142 121,184"
         fill="none"
         stroke={palette.knitLight}
-        strokeOpacity="0.45"
-        strokeWidth="2.6"
+        strokeOpacity="0.48"
+        strokeWidth="2.8"
         strokeLinecap="round"
       />
 
-      {/* Back rim & deep pocket shadow inside stocking opening */}
+      {/* Deep inner pocket shadow inside stocking cuff */}
       <ellipse cx="211" cy="186" rx="102" ry="12" fill="#0B090C" fillOpacity="0.92" />
     </svg>
   );
@@ -119,10 +95,10 @@ interface ChristmasStockingFrontLayerProps {
 }
 
 /**
- * Foreground layer (`z-35`): Long, realistically proportioned knitted wool
- * Christmas stocking (`340x525` frame) with extended leg, plush cream sherpa
- * cuff covering over half of the tucked vertical envelope, Nordic Fair-Isle trim,
- * and interactive CTA pill.
+ * Foreground layer (`z-35`): Handcrafted long wool Christmas stocking (`340x525`)
+ * bathed in warm ambient hearth light, plush cream sherpa fleece cuff overlapping
+ * the lower half of the vertical envelope, and distinct handcrafted knit patterns
+ * for each of the 4 festive themes.
  */
 export function ChristmasStockingFrontLayer({
   theme,
@@ -132,11 +108,9 @@ export function ChristmasStockingFrontLayer({
   const uid = useId();
   const palette = STOCKING_PALETTES[theme];
 
-  // Extended slim calf (y=222..372) sweeping down into curved rounded toe & heel (y=372..514)
   const sockPath =
     'M 110,222 L 312,222 C 314,284 316,356 310,418 C 304,462 280,492 238,504 C 192,516 130,514 80,502 C 44,492 26,470 30,440 C 34,412 64,394 100,380 C 116,374 120,358 114,322 C 110,286 110,252 110,222 Z';
 
-  // Gentle curved top dip (center ~184) lets wax seal nestle cleanly along the fluffy collar
   const cuffPath =
     'M 103,188 C 103,178 116,177 130,180 C 148,179 168,185 190,184 C 212,184 234,186 256,182 C 276,178 296,181 310,179 C 318,180 322,186 321,196 C 323,209 321,223 315,231 C 300,235 278,231 254,233 C 228,235 202,231 176,233 C 152,235 126,232 106,232 C 99,229 98,215 100,202 C 100,196 102,190 103,188 Z';
 
@@ -156,9 +130,9 @@ export function ChristmasStockingFrontLayer({
             <stop offset="100%" stopColor={palette.knitDeep} />
           </linearGradient>
 
-          {/* Soft 3D cylindrical highlight along extended shin & foot */}
-          <radialGradient id={`sockVol-${uid}`} cx="58%" cy="56%" r="52%">
-            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.12" />
+          {/* Soft 3D cylindrical highlight & warm lower hearth rim light */}
+          <radialGradient id={`sockVol-${uid}`} cx="58%" cy="56%" r="54%">
+            <stop offset="0%" stopColor="#FFE1B0" stopOpacity="0.14" />
             <stop offset="65%" stopColor="#FFFFFF" stopOpacity="0" />
             <stop offset="100%" stopColor="#000000" stopOpacity="0.44" />
           </radialGradient>
@@ -188,6 +162,14 @@ export function ChristmasStockingFrontLayer({
               strokeWidth="0.9"
               strokeLinecap="round"
             />
+          </pattern>
+
+          {/* Champagne gold tartan plaid pattern overlay */}
+          <pattern id={`tartan-${uid}`} width="28" height="28" patternUnits="userSpaceOnUse">
+            <rect x="0" y="10" width="28" height="6" fill="#7D090D" fillOpacity="0.22" />
+            <rect x="10" y="0" width="6" height="28" fill="#7D090D" fillOpacity="0.22" />
+            <line x1="0" y1="13" x2="28" y2="13" stroke="#FFFDF7" strokeOpacity="0.26" strokeWidth="1" />
+            <line x1="13" y1="0" x2="13" y2="28" stroke="#FFFDF7" strokeOpacity="0.26" strokeWidth="1" />
           </pattern>
 
           {/* Fluffy sherpa fleece cuff gradient */}
@@ -222,10 +204,15 @@ export function ChristmasStockingFrontLayer({
         <g clipPath={`url(#sockClip-${uid})`}>
           <rect x="0" y="216" width="340" height="309" fill={`url(#sockGrad-${uid})`} />
 
+          {/* Champagne Gold heritage woven tartan overlay */}
+          {theme === 'champagne-gold' && (
+            <rect x="0" y="216" width="340" height="309" fill={`url(#tartan-${uid})`} />
+          )}
+
           {/* Woven V-stitch texture overlay */}
           <rect x="0" y="216" width="340" height="309" fill={`url(#knitWeave-${uid})`} />
 
-          {/* Upper Nordic Fair-Isle Jacquard Pattern Band below Cuff (y=242..282) */}
+          {/* Upper Nordic Fair-Isle Jacquard Pattern Band below Cuff */}
           <g opacity="0.84">
             <line
               x1="96"
@@ -259,28 +246,44 @@ export function ChristmasStockingFrontLayer({
             ))}
           </g>
 
-          {/* Mid-leg delicate decorative knit diamond row on the elongated shaft (y=302..342) */}
-          <g opacity="0.52">
-            {[140, 178, 216, 254, 290].map((cx) => (
-              <path
-                key={cx}
-                d={`M ${cx},308 L ${cx + 7},318 L ${cx},328 L ${cx - 7},318 Z`}
-                fill="none"
-                stroke={palette.fairIslePrimary}
-                strokeWidth="1.3"
+          {/* Theme-specific handcrafted knit accents along the elongated calf */}
+          {theme === 'emerald' ? (
+            <g fill="#F6D67A" fillOpacity="0.88">
+              {[
+                { x: 158, y: 318, s: 1 },
+                { x: 248, y: 310, s: 0.85 },
+                { x: 204, y: 356, s: 0.95 },
+              ].map((star, idx) => (
+                <path
+                  key={`estar-${idx}`}
+                  transform={`translate(${star.x}, ${star.y}) scale(${star.s})`}
+                  d="M0,-12 L2.5,-3 L11,-4 L3.8,1.5 L8,9 L0,4 L-8,9 L-3.8,1.5 L-11,-4 L-2.5,-3 Z"
+                />
+              ))}
+            </g>
+          ) : (
+            <g opacity="0.52">
+              {[140, 178, 216, 254, 290].map((cx) => (
+                <path
+                  key={cx}
+                  d={`M ${cx},308 L ${cx + 7},318 L ${cx},328 L ${cx - 7},318 Z`}
+                  fill="none"
+                  stroke={palette.fairIslePrimary}
+                  strokeWidth="1.3"
+                />
+              ))}
+              <line
+                x1="98"
+                y1="342"
+                x2="322"
+                y2="342"
+                stroke={palette.fairIsleSecondary}
+                strokeOpacity="0.55"
+                strokeWidth="1.5"
+                strokeDasharray="4 4"
               />
-            ))}
-            <line
-              x1="98"
-              y1="342"
-              x2="322"
-              y2="342"
-              stroke={palette.fairIsleSecondary}
-              strokeOpacity="0.55"
-              strokeWidth="1.5"
-              strokeDasharray="4 4"
-            />
-          </g>
+            </g>
+          )}
 
           {/* Subtle knitted toe & heel cap shading */}
           <ellipse cx="52" cy="456" rx="48" ry="52" fill={`url(#sockShadow-${uid})`} />
@@ -303,11 +306,11 @@ export function ChristmasStockingFrontLayer({
             </g>
           )}
 
-          {/* Cylindrical knit volume shading & rim occlusion */}
+          {/* Cylindrical knit volume shading & warm hearth ambient catchlight */}
           <rect x="0" y="216" width="340" height="309" fill={`url(#sockVol-${uid})`} />
 
           {/* Soft darker vignette under foot label region */}
-          <ellipse cx="182" cy="442" rx="112" ry="48" fill="#000000" fillOpacity="0.24" />
+          <ellipse cx="182" cy="442" rx="112" ry="48" fill="#000000" fillOpacity="0.28" />
 
           {/* Shadow cast by overhanging plush fleece cuff */}
           <rect x="94" y="222" width="230" height="22" fill={`url(#underCuffShadow-${uid})`} />
@@ -316,8 +319,8 @@ export function ChristmasStockingFrontLayer({
           <path
             d={sockPath}
             fill="none"
-            stroke="#FFFDF7"
-            strokeOpacity="0.16"
+            stroke="#FFE9BE"
+            strokeOpacity="0.18"
             strokeWidth="1.8"
           />
         </g>
@@ -367,9 +370,9 @@ export function ChristmasStockingFrontLayer({
 }
 
 /**
- * Accent clips layer (`z-38`): Pair of sculpted wooden clothespins fastening the
- * top corners of the deeply tucked 90deg-rotated `320x220` envelope & knit loop onto
- * the twine, paired with a winter pine bough & crimson holly berries on the right.
+ * Mantel attachment & festive cuff trim (`z-38`): sculpted antique Brass S-Hook
+ * latching the stocking loop onto the braided hearth rope, paired with a compact
+ * winter pine & glossy red holly berry sprig resting on the outer cuff corner.
  */
 export function ChristmasStockingClipsLayer() {
   const uid = useId();
@@ -382,10 +385,10 @@ export function ChristmasStockingClipsLayer() {
       style={{ zIndex: 38 }}
     >
       <defs>
-        <linearGradient id={`wood-${uid}`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#9C6B3B" />
-          <stop offset="48%" stopColor="#C99660" />
-          <stop offset="100%" stopColor="#7C5027" />
+        <linearGradient id={`brass-${uid}`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#FFF0B8" />
+          <stop offset="48%" stopColor="#D4AF37" />
+          <stop offset="100%" stopColor="#7C5610" />
         </linearGradient>
         <radialGradient id={`berry-${uid}`} cx="34%" cy="30%" r="65%">
           <stop offset="0%" stopColor="#FF7A7A" />
@@ -394,38 +397,42 @@ export function ChristmasStockingClipsLayer() {
         </radialGradient>
       </defs>
 
-      {/* Top-right pine bough & glossy holly berries peeking behind right clothespin */}
-      <g transform="translate(309, 80) rotate(13)">
+      {/* Antique Brass S-Hook latching the hanging knit loop onto the mantel rope */}
+      <g transform="translate(119, 26)">
+        <path
+          d="M 4,-12 C 4,-20 -7,-20 -7,-11 C -7,-3 5,-1 5,7 C 5,15 -6,16 -6,9"
+          fill="none"
+          stroke="#1B1206"
+          strokeOpacity="0.45"
+          strokeWidth="4.6"
+          strokeLinecap="round"
+          transform="translate(1.5, 2)"
+        />
+        <path
+          d="M 4,-12 C 4,-20 -7,-20 -7,-11 C -7,-3 5,-1 5,7 C 5,15 -6,16 -6,9"
+          fill="none"
+          stroke={`url(#brass-${uid})`}
+          strokeWidth="3.6"
+          strokeLinecap="round"
+        />
+      </g>
+
+      {/* Compact Pine Bough & 3 Holly Berries tucked neatly on right cuff corner */}
+      <g transform="translate(306, 178) rotate(18)">
         <g stroke="#14532D" strokeLinecap="round">
-          <path d="M0,38 L16,-40" strokeWidth="2.4" stroke="#4D2C16" />
-          {[-32, -20, -9, 2, 14, 24].map((y, i) => (
-            <g key={i} transform={`translate(${(i * -2).toFixed(1)}, ${y})`}>
-              <path d="M0,0 L-14,-13 M0,0 L-16,-3 M0,0 L14,-11 M0,0 L15,-1" strokeWidth="2" />
-              <path d="M0,0 L-12,-8 M0,0 L12,-7" stroke="#22763F" strokeWidth="1.1" />
+          <path d="M0,18 L12,-28" strokeWidth="2.2" stroke="#4D2C16" />
+          {[-22, -12, -2, 8].map((y, i) => (
+            <g key={i} transform={`translate(${(i * -1.4).toFixed(1)}, ${y})`}>
+              <path d="M0,0 L-12,-10 M0,0 L-14,-2 M0,0 L12,-9 M0,0 L13,-1" strokeWidth="1.9" />
+              <path d="M0,0 L-10,-6 M0,0 L10,-5" stroke="#22763F" strokeWidth="1" />
             </g>
           ))}
         </g>
-        <circle cx="-3.5" cy="23" r="4.8" fill={`url(#berry-${uid})`} />
-        <circle cx="4.8" cy="17.5" r="4.4" fill={`url(#berry-${uid})`} />
-        <circle cx="-1.5" cy="12" r="4.2" fill={`url(#berry-${uid})`} />
-        <circle cx="-4.8" cy="21.4" r="1.1" fill="#FFFDF7" fillOpacity="0.85" />
-        <circle cx="3.5" cy="16" r="1" fill="#FFFDF7" fillOpacity="0.85" />
-      </g>
-
-      {/* Left Birch-Wood Clothespin clipping loop & top-left corner of deeply tucked envelope */}
-      <g transform="translate(116, 66) rotate(-7)">
-        <rect x="-4.5" y="-20" width="9" height="40" rx="1.6" fill="#000000" fillOpacity="0.28" transform="translate(2, 3)" />
-        <rect x="-4.5" y="-20" width="9" height="40" rx="1.6" fill={`url(#wood-${uid})`} stroke="#5E3A19" strokeWidth="0.6" />
-        <line x1="-4.5" y1="2" x2="4.5" y2="2" stroke="#472B12" strokeWidth="2" />
-        <circle cx="0" cy="2" r="2" fill="#B89B72" stroke="#472B12" strokeWidth="0.7" />
-      </g>
-
-      {/* Right Birch-Wood Clothespin clipping top-right corner & pine sprig */}
-      <g transform="translate(304, 62) rotate(10)">
-        <rect x="-4.5" y="-20" width="9" height="40" rx="1.6" fill="#000000" fillOpacity="0.28" transform="translate(2, 3)" />
-        <rect x="-4.5" y="-20" width="9" height="40" rx="1.6" fill={`url(#wood-${uid})`} stroke="#5E3A19" strokeWidth="0.6" />
-        <line x1="-4.5" y1="2" x2="4.5" y2="2" stroke="#472B12" strokeWidth="2" />
-        <circle cx="0" cy="2" r="2" fill="#B89B72" stroke="#472B12" strokeWidth="0.7" />
+        <circle cx="-3" cy="14" r="4.6" fill={`url(#berry-${uid})`} />
+        <circle cx="4.5" cy="9" r="4.2" fill={`url(#berry-${uid})`} />
+        <circle cx="-1" cy="4.5" r="4" fill={`url(#berry-${uid})`} />
+        <circle cx="-4.2" cy="12.5" r="1.1" fill="#FFFDF7" fillOpacity="0.85" />
+        <circle cx="3.3" cy="7.6" r="1" fill="#FFFDF7" fillOpacity="0.85" />
       </g>
     </svg>
   );

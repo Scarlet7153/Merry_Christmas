@@ -16,6 +16,25 @@ html {
   scroll-behavior: smooth;
   background-color: var(--color-midnight);
   color: var(--color-snow);
+  scrollbar-width: thin;
+  scrollbar-color: #d4af37 #140b10;
+}
+
+/* Custom amber scrollbar matching the cozy fireplace aesthetic */
+::-webkit-scrollbar {
+  width: 9px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #140b10;
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #ffb454 0%, #c8872c 55%, #7c3a28 100%);
+  border-radius: 9999px;
+  border: 2px solid #140b10;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #ffd47e 0%, #e09a38 100%);
 }
 
 body {
@@ -145,6 +164,8 @@ body {
 }
 
 .animate-sparkle-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
   animation: countdownSparkle 3.2s ease-in-out infinite;
 }
 
@@ -181,12 +202,218 @@ body {
   animation: envelopeFloat 3.6s ease-in-out infinite;
 }
 
+@keyframes hearthFlameOuter {
+  0%,
+  100% {
+    transform: scaleY(1) scaleX(1) skewX(0deg);
+    opacity: 0.9;
+  }
+  25% {
+    transform: scaleY(1.07) scaleX(0.96) skewX(2.4deg);
+    opacity: 0.96;
+  }
+  50% {
+    transform: scaleY(0.94) scaleX(1.04) skewX(-1.8deg);
+    opacity: 0.85;
+  }
+  75% {
+    transform: scaleY(1.05) scaleX(0.98) skewX(-2.2deg);
+    opacity: 0.95;
+  }
+}
+
+@keyframes hearthFlameMid {
+  0%,
+  100% {
+    transform: scaleY(1) scaleX(1) skewX(-1deg);
+    opacity: 0.93;
+  }
+  33% {
+    transform: scaleY(1.1) scaleX(0.95) skewX(2.8deg);
+    opacity: 1;
+  }
+  66% {
+    transform: scaleY(0.92) scaleX(1.05) skewX(-2.6deg);
+    opacity: 0.88;
+  }
+}
+
+@keyframes hearthFlameInner {
+  0%,
+  100% {
+    transform: scaleY(1) scaleX(1);
+    opacity: 0.94;
+  }
+  45% {
+    transform: scaleY(1.11) scaleX(0.96) translateY(-1px);
+    opacity: 1;
+  }
+  75% {
+    transform: scaleY(0.95) scaleX(1.03);
+    opacity: 0.9;
+  }
+}
+
+@keyframes hearthFlameLick {
+  0% {
+    transform: translateY(8px) scaleY(0.75) scaleX(0.92) skewX(2deg);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.88;
+  }
+  65% {
+    transform: translateY(-16px) scaleY(1.08) scaleX(0.84) skewX(-3deg);
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateY(-34px) scaleY(0.65) scaleX(0.5) skewX(2deg);
+    opacity: 0;
+  }
+}
+
+.hearth-flame-outer {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: hearthFlameOuter 2.15s ease-in-out infinite;
+}
+
+.hearth-flame-mid {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: hearthFlameMid 1.6s ease-in-out infinite;
+}
+
+.hearth-flame-inner {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: hearthFlameInner 1.25s ease-in-out infinite;
+}
+
+.hearth-flame-lick {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: hearthFlameLick 1.9s ease-out infinite both;
+}
+
+@keyframes neonIgnite {
+  0%,
+  12%,
+  18% {
+    opacity: 0.42;
+    text-shadow: 0 0 8px rgba(255, 180, 84, 0.25);
+  }
+  14%,
+  22% {
+    opacity: 0.92;
+  }
+  26% {
+    opacity: 0.58;
+  }
+  34%,
+  100% {
+    opacity: 1;
+  }
+}
+
+.neon-sign-ignite {
+  animation: neonIgnite 2.4s ease-out 1 both;
+}
+
+@keyframes catBreathe {
+  0%,
+  100% {
+    transform: scaleY(1) scaleX(1);
+  }
+  50% {
+    transform: scaleY(1.045) scaleX(0.985);
+  }
+}
+
+.animate-cat-breathe {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: catBreathe 4.2s ease-in-out infinite;
+}
+
+@keyframes sleepFloat {
+  0% {
+    opacity: 0;
+    transform: translate(0, 4px) scale(0.75);
+  }
+  35% {
+    opacity: 0.88;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(12px, -24px) scale(1.12);
+  }
+}
+
+.animate-sleep-z {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sleepFloat 3.6s ease-out infinite both;
+}
+
+@keyframes steamCurl {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) translateX(0) scaleX(0.9);
+  }
+  35% {
+    opacity: 0.55;
+  }
+  70% {
+    opacity: 0.35;
+    transform: translateY(-16px) translateX(4px) scaleX(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-30px) translateX(-3px) scaleX(1.22);
+  }
+}
+
+.animate-steam-curl {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: steamCurl 3.2s ease-in-out infinite both;
+}
+
+@keyframes candleFlameDance {
+  0%,
+  100% {
+    transform: scale(1) skewX(0deg);
+  }
+  35% {
+    transform: scale(1.06, 1.12) skewX(3deg);
+  }
+  70% {
+    transform: scale(0.95, 0.94) skewX(-3deg);
+  }
+}
+
+.animate-candle-flame {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: candleFlameDance 1.6s ease-in-out infinite;
+}
+
 :root[data-motion-override='static'] .text-gold-foil,
 :root[data-motion-override='static'] .cta-gold-border::before,
 :root[data-motion-override='static'] .animate-slow-spin,
 :root[data-motion-override='static'] .aurora-ribbon,
 :root[data-motion-override='static'] .animate-sparkle-pulse,
 :root[data-motion-override='static'] .animate-sheen-sweep,
-:root[data-motion-override='static'] .envelope-float {
+:root[data-motion-override='static'] .envelope-float,
+:root[data-motion-override='static'] .hearth-flame-outer,
+:root[data-motion-override='static'] .hearth-flame-mid,
+:root[data-motion-override='static'] .hearth-flame-inner,
+:root[data-motion-override='static'] .hearth-flame-lick,
+:root[data-motion-override='static'] .neon-sign-ignite,
+:root[data-motion-override='static'] .animate-cat-breathe,
+:root[data-motion-override='static'] .animate-sleep-z,
+:root[data-motion-override='static'] .animate-steam-curl,
+:root[data-motion-override='static'] .animate-candle-flame {
   animation: none !important;
 }

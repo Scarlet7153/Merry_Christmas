@@ -12,12 +12,14 @@ export type WishCardTheme = 'red-velvet' | 'emerald' | 'champagne-gold' | 'snow-
 export interface WishCardData {
   id: string;
   theme: WishCardTheme;
+  symbol: string;
   label: string;
   coverTitle: string;
   coverSubtitle: string;
   wishHeading: string;
   wishVi: string;
   wishEn: string;
+  wishGift: string;
   signature: string;
 }
 

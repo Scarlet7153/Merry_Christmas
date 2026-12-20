@@ -297,10 +297,10 @@ export function EnvelopeLetter({
 
     // Compute exact post-Step-0 screen geometry (after lifting above cuff & unrotating to 0deg)
     const stageBox = stage.getBoundingClientRect();
-    const stageW = stage.offsetWidth > 0 ? stage.offsetWidth : 265;
-    const stageH = stage.offsetHeight > 0 ? stage.offsetHeight : 182;
+    const stageW = stage.offsetWidth > 0 ? stage.offsetWidth : 223;
+    const stageH = stage.offsetHeight > 0 ? stage.offsetHeight : 153;
     const extractY = -Math.round(stageW * 0.66);
-    const extractScale = 1.08;
+    const extractScale = 1.18;
     const stageCx = stageBox.width > 0 ? stageBox.left + stageBox.width / 2 : 0;
     const stageCy = stageBox.height > 0 ? stageBox.top + stageBox.height / 2 : 0;
     const letterW = stageW * 0.89 * extractScale;
@@ -712,13 +712,13 @@ export function EnvelopeLetter({
   return (
     <div
       className={`relative flex justify-center transition-opacity duration-300 ${
-        phase !== 'closed' ? 'z-30' : 'z-10'
+        phase !== 'closed' ? 'z-40' : 'z-10'
       } ${dimmed ? 'opacity-75' : 'opacity-100'}`}
     >
       {/* Responsive Extended Stocking + Deeply Tucked 90deg-Rotated 320x220 Envelope */}
       <div
         ref={envelopeShellRef}
-        className={`relative w-[min(80vw,340px)] aspect-[340/525] select-none ${
+        className={`relative w-[min(76vw,286px)] aspect-[340/525] select-none ${
           phase === 'closed' && !reducedMotion ? 'envelope-float' : ''
         }`}
         style={{

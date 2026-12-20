@@ -1,12 +1,13 @@
 import { MUSIC_TRACKS } from '../data/christmasContent';
 
-export type ChimeVariant = 'card' | 'gift' | 'star' | 'globe';
+export type ChimeVariant = 'card' | 'gift' | 'star' | 'globe' | 'letter-open' | 'celebrate';
 
 export interface AudioState {
   isPlaying: boolean;
   trackId: string;
   volume: number;
   sfxEnabled: boolean;
+  muted: boolean;
 }
 
 interface ScoreNote {
@@ -171,9 +172,14 @@ export class ChristmasAudioEngine {
     trackId: MUSIC_TRACKS[0].id,
     volume: 0.55,
     sfxEnabled: true,
+    muted: false,
   };
   private listeners = new Set<(state: AudioState) => void>();
   private timerId: number | null = null;
+  private crackleTimerId: number | null = null;
+  private fireCrackleEnabled = false;
+  private fireCrackleIntensity = 1;
+  private noiseBuffer: AudioBuffer | null = null;
   private noteIndex = 0;
   private nextNoteTime = 0;
 
@@ -204,7 +210,7 @@ export class ChristmasAudioEngine {
       this.ctx = this.ctxFactory();
       if (this.ctx) {
         this.masterGain = this.ctx.createGain();
-        this.masterGain.gain.value = this.state.volume;
+        this.masterGain.gain.value = this.state.muted ? 0 : this.state.volume;
         this.masterGain.connect(this.ctx.destination);
       }
     }
@@ -218,6 +224,21 @@ export class ChristmasAudioEngine {
       this.musicBus = ctx.createGain();
       this.musicBus.gain.setValueAtTime(1, ctx.currentTime);
       this.musicBus.connect(this.masterGain);
+
+      // Subtle music-box echo tap (gracefully skipped in minimal test AudioContext mocks)
+      if (typeof ctx.createDelay === 'function') {
+        try {
+          const delay = ctx.createDelay(0.6);
+          const echoGain = ctx.createGain();
+          delay.delayTime.setValueAtTime(0.24, ctx.currentTime);
+          echoGain.gain.setValueAtTime(0.18, ctx.currentTime);
+          this.musicBus.connect(delay);
+          delay.connect(echoGain);
+          echoGain.connect(this.masterGain);
+        } catch {
+          // Ignore optional echo routing failures
+        }
+      }
     }
     return this.musicBus;
   }
@@ -341,14 +362,150 @@ export class ChristmasAudioEngine {
     const clamped = Math.min(1, Math.max(0, Number.isFinite(value) ? value : 0.5));
     this.state.volume = clamped;
     if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setValueAtTime(clamped, this.ctx.currentTime);
+      this.masterGain.gain.setValueAtTime(
+        this.state.muted ? 0 : clamped,
+        this.ctx.currentTime
+      );
+    }
+    this.emit();
+  }
+
+  setMuted(muted: boolean): void {
+    this.state.muted = muted;
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setValueAtTime(
+        muted ? 0 : this.state.volume,
+        this.ctx.currentTime
+      );
+    }
+    if (muted) {
+      this.stopCrackleLoop();
+    } else if (this.fireCrackleEnabled) {
+      this.startCrackleLoop();
     }
     this.emit();
   }
 
   setSfxEnabled(enabled: boolean): void {
     this.state.sfxEnabled = enabled;
+    if (!enabled) {
+      this.stopCrackleLoop();
+    } else if (this.fireCrackleEnabled && !this.state.muted) {
+      this.startCrackleLoop();
+    }
     this.emit();
+  }
+
+  /**
+   * Controls procedural cozy hearth crackling ambient bursts synchronized with fire intensity.
+   */
+  setFireCrackle(intensity: number, enabled: boolean): void {
+    this.fireCrackleIntensity = Math.min(1.8, Math.max(0.1, intensity));
+    this.fireCrackleEnabled = enabled;
+    if (!enabled || this.state.muted || !this.state.sfxEnabled) {
+      this.stopCrackleLoop();
+    } else {
+      this.startCrackleLoop();
+    }
+  }
+
+  private getOrCreateNoiseBuffer(ctx: AudioContext): AudioBuffer | null {
+    if (
+      typeof ctx.createBuffer !== 'function' ||
+      typeof ctx.createBufferSource !== 'function'
+    ) {
+      return null;
+    }
+    if (!this.noiseBuffer) {
+      const sampleRate = ctx.sampleRate || 44100;
+      const length = Math.floor(sampleRate * 0.6);
+      const buffer = ctx.createBuffer(1, length, sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < length; i += 1) {
+        data[i] = Math.random() * 2 - 1;
+      }
+      this.noiseBuffer = buffer;
+    }
+    return this.noiseBuffer;
+  }
+
+  private startCrackleLoop(): void {
+    if (this.crackleTimerId !== null || typeof window === 'undefined') return;
+    this.crackleTimerId = window.setInterval(() => {
+      if (
+        !this.fireCrackleEnabled ||
+        this.state.muted ||
+        !this.state.sfxEnabled ||
+        !this.ctx ||
+        this.ctx.state !== 'running' ||
+        !this.masterGain
+      ) {
+        return;
+      }
+      // Probability scales organically with fire intensity
+      if (Math.random() > Math.min(0.85, 0.25 + this.fireCrackleIntensity * 0.35)) {
+        return;
+      }
+      const buffer = this.getOrCreateNoiseBuffer(this.ctx);
+      if (!buffer || typeof this.ctx.createBiquadFilter !== 'function') return;
+      try {
+        const now = this.ctx.currentTime;
+        const src = this.ctx.createBufferSource();
+        src.buffer = buffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1100 + Math.random() * 2600, now);
+        filter.Q.setValueAtTime(3.2, now);
+
+        const gain = this.ctx.createGain();
+        const peak = (0.015 + Math.random() * 0.032) * Math.min(1.4, this.fireCrackleIntensity);
+        const dur = 0.025 + Math.random() * 0.045;
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(Math.max(0.001, peak), now + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.masterGain);
+        src.start(now, Math.random() * 0.4, dur + 0.02);
+        src.stop(now + dur + 0.025);
+      } catch {
+        // Ignore audio scheduling errors in restricted contexts
+      }
+    }, 240);
+  }
+
+  private stopCrackleLoop(): void {
+    if (this.crackleTimerId !== null && typeof window !== 'undefined') {
+      window.clearInterval(this.crackleTimerId);
+      this.crackleTimerId = null;
+    }
+  }
+
+  private playPaperRustle(): void {
+    if (!this.ctx || !this.masterGain || this.state.muted) return;
+    const buffer = this.getOrCreateNoiseBuffer(this.ctx);
+    if (!buffer || typeof this.ctx.createBiquadFilter !== 'function') return;
+    try {
+      const now = this.ctx.currentTime;
+      const src = this.ctx.createBufferSource();
+      src.buffer = buffer;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(2200, now);
+      filter.Q.setValueAtTime(1.1, now);
+      const env = this.ctx.createGain();
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(0.09, now + 0.03);
+      env.gain.exponentialRampToValueAtTime(0.0005, now + 0.19);
+      src.connect(filter);
+      filter.connect(env);
+      env.connect(this.masterGain);
+      src.start(now, 0, 0.22);
+      src.stop(now + 0.24);
+    } catch {
+      // Ignore paper noise fallback
+    }
   }
 
   async setTrack(trackId: string): Promise<void> {
@@ -367,7 +524,7 @@ export class ChristmasAudioEngine {
   }
 
   playChime(variant: ChimeVariant): void {
-    if (!this.state.sfxEnabled) return;
+    if (!this.state.sfxEnabled || this.state.muted) return;
     const ctx = this.ensureContext();
     if (!ctx || !this.masterGain) return;
 
@@ -380,12 +537,19 @@ export class ChristmasAudioEngine {
       gift: [N.G4, N.B4, N.D5, N.Fs5, N.A5],
       star: [N.C5, N.G5, N.D5 * 2, N.E5 * 2],
       globe: [N.G5, N.B5, N.D5 * 2, N.G5 * 2],
+      'letter-open': [N.E5, N.G5, N.B5, N.E5 * 2],
+      celebrate: [N.C5, N.E5, N.G5, N.C6, N.E5 * 2, N.G5 * 2],
     };
+
+    if (variant === 'letter-open') {
+      this.playPaperRustle();
+    }
 
     const notes = chords[variant];
     const now = ctx.currentTime;
+    const gap = variant === 'celebrate' ? 0.075 : 0.055;
     notes.forEach((freq, idx) => {
-      this.triggerBellNote(freq, now + idx * 0.055, 0.85, 0.14);
+      this.triggerBellNote(freq, now + idx * gap, variant === 'celebrate' ? 1.1 : 0.85, 0.14);
     });
   }
 
@@ -507,6 +671,7 @@ export class ChristmasAudioEngine {
   }
 
   dispose(): void {
+    this.stopCrackleLoop();
     this.pause();
     if (this.ctx) {
       void this.ctx.close().catch(() => {});
