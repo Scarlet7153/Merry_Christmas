@@ -141,6 +141,20 @@ export function FireplaceRoomBackdrop({
             <stop offset="100%" stopColor="#200f05" />
           </linearGradient>
 
+          {/* Newly-Lit Oak Firewood Gradients (Fresh Outer Bark -> Charred Burning Center) */}
+          <linearGradient id={`fireLogLeft-${uid}`} x1="0" y1="0.2" x2="1" y2="0.8">
+            <stop offset="0%" stopColor="#6f3d20" />
+            <stop offset="48%" stopColor="#4d2612" />
+            <stop offset="82%" stopColor="#240e06" />
+            <stop offset="100%" stopColor="#ff6c22" />
+          </linearGradient>
+          <linearGradient id={`fireLogRight-${uid}`} x1="0" y1="0.8" x2="1" y2="0.2">
+            <stop offset="0%" stopColor="#ff6c22" />
+            <stop offset="18%" stopColor="#240e06" />
+            <stop offset="52%" stopColor="#4a2411" />
+            <stop offset="100%" stopColor="#6b391c" />
+          </linearGradient>
+
           {/* Inner Recessed Firebox Warm Glow */}
           <radialGradient id={`fireboxGlow-${uid}`} cx="50%" cy="82%" r="60%">
             <stop offset="0%" stopColor="#ffeeb5" stopOpacity="0.92" />
@@ -380,29 +394,64 @@ export function FireplaceRoomBackdrop({
               className={reducedMotion ? '' : 'hearth-flame-inner'}
             />
 
-            {/* Back angled oak logs */}
-            <rect
-              x="476"
-              y="602"
-              width="124"
-              height="24"
-              rx="10"
-              transform="rotate(-11 538 614)"
-              fill="#2c150c"
-              stroke="#7c3a28"
-              strokeWidth="1.5"
-            />
-            <rect
-              x="602"
-              y="600"
-              width="124"
-              height="24"
-              rx="10"
-              transform="rotate(10 664 612)"
-              fill="#251109"
-              stroke="#7c3a28"
-              strokeWidth="1.5"
-            />
+            {/* Stacked Teepee Firewood Frame ("Nhúm lửa" — Steep Diagonal Rear Logs Leaning Inward to Apex) */}
+            {/* Back center vertical support spine log inside the teepee */}
+            <g transform="translate(601, 582) rotate(82)">
+              <rect
+                x="-56"
+                y="-9"
+                width="112"
+                height="18"
+                rx="7"
+                fill={`url(#fireLogLeft-${uid})`}
+                stroke="#220d06"
+                strokeWidth="1.2"
+              />
+            </g>
+
+            {/* Steep rear-left oak log leaning up-right into apex (/ side of teepee) */}
+            <g transform="translate(550, 584) rotate(-38)">
+              <rect
+                x="-68"
+                y="-11"
+                width="136"
+                height="22"
+                rx="8"
+                fill={`url(#fireLogLeft-${uid})`}
+                stroke="#240e06"
+                strokeWidth="1.4"
+              />
+              <line x1="-42" y1="-3" x2="18" y2="-3" stroke="#8a502d" strokeOpacity="0.6" strokeWidth="1.4" />
+              <line x1="-32" y1="5" x2="36" y2="5" stroke="#220c05" strokeWidth="1.5" />
+              <path d="M 32,-1 L 56,-5 L 50,6" fill="none" stroke="#ff9a38" strokeWidth="1.8" strokeLinecap="round" />
+              {/* Fresh cut wood-grain end sitting cleanly on left hearth grate */}
+              <ellipse cx="-63" cy="0" rx="5.5" ry="9.5" fill="#c79b68" stroke="#572c14" strokeWidth="1.3" />
+              <ellipse cx="-63" cy="0" rx="2.3" ry="4.5" fill="#9a6838" />
+            </g>
+
+            {/* Steep rear-right oak log leaning up-left into apex (\ side of teepee) */}
+            <g transform="translate(650, 584) rotate(38)">
+              <rect
+                x="-68"
+                y="-11"
+                width="136"
+                height="22"
+                rx="8"
+                fill={`url(#fireLogRight-${uid})`}
+                stroke="#240e06"
+                strokeWidth="1.4"
+              />
+              <line x1="-18" y1="-3" x2="44" y2="-3" stroke="#884f2b" strokeOpacity="0.6" strokeWidth="1.4" />
+              <line x1="-36" y1="5" x2="34" y2="5" stroke="#220c05" strokeWidth="1.5" />
+              <path d="M -56,-3 L -34,4 L -44,8" fill="none" stroke="#ff9a38" strokeWidth="1.8" strokeLinecap="round" />
+              {/* Fresh cut wood-grain end sitting cleanly on right hearth grate */}
+              <ellipse cx="63" cy="0" rx="5.5" ry="9.5" fill="#c49763" stroke="#522912" strokeWidth="1.3" />
+              <ellipse cx="63" cy="0" rx="2.3" ry="4.5" fill="#966434" />
+            </g>
+
+            {/* Crisp crisscrossed kindling sticks inside hollow core catching first fire */}
+            <rect x="546" y="612" width="76" height="7" rx="3.5" transform="rotate(-18 584 615)" fill="#4c2511" stroke="#ff7a2e" strokeOpacity="0.55" strokeWidth="1" />
+            <rect x="580" y="612" width="76" height="7" rx="3.5" transform="rotate(19 618 615)" fill="#43200e" stroke="#ff7a2e" strokeOpacity="0.55" strokeWidth="1" />
 
             {/* Pulsing embers speckled across logs */}
             {[545, 578, 608, 640, 562, 622].map((ex, i) => (
@@ -511,18 +560,88 @@ export function FireplaceRoomBackdrop({
             )}
           </g>
 
-          {/* Front Charred Hearth Log + Wrought-Iron Grate Cradling the Base of the Fire */}
+          {/* Front Teepee Split Logs Chụm Đầu Lại + Foreground Flame Licks Wrapping Wood + Iron Grate */}
           <g>
-            <rect
-              x="530"
-              y="608"
-              width="142"
-              height="20"
-              rx="9"
-              fill="#2f170d"
-              stroke="#8c4223"
-              strokeWidth="1.4"
-            />
+            {/* Front-left split log leaning inward up-right toward the blazing center heart */}
+            <g transform="translate(534, 608) rotate(-25)">
+              <rect
+                x="-58"
+                y="-10"
+                width="116"
+                height="20"
+                rx="8"
+                fill={`url(#fireLogLeft-${uid})`}
+                stroke="#220e07"
+                strokeWidth="1.4"
+              />
+              <path
+                d="M 10,9 Q 36,6 54,-1"
+                fill="none"
+                stroke="#ff9e3d"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                opacity="0.9"
+              />
+              <line x1="-34" y1="-2" x2="12" y2="-2" stroke="#854b27" strokeWidth="1.4" strokeLinecap="round" />
+              <path d="M 28,-4 L 48,1 L 38,6" fill="none" stroke="#ffb454" strokeWidth="1.5" strokeLinecap="round" />
+              <ellipse cx="-53" cy="0" rx="5" ry="8.8" fill="#cda16e" stroke="#4f2713" strokeWidth="1.3" />
+              <ellipse cx="-53" cy="0" rx="2.1" ry="4.2" fill="#9c6a3a" />
+            </g>
+
+            {/* Front-right split log leaning inward up-left toward the blazing center heart */}
+            <g transform="translate(666, 608) rotate(25)">
+              <rect
+                x="-58"
+                y="-10"
+                width="116"
+                height="20"
+                rx="8"
+                fill={`url(#fireLogRight-${uid})`}
+                stroke="#220e07"
+                strokeWidth="1.4"
+              />
+              <path
+                d="M -54,-1 Q -36,6 -10,9"
+                fill="none"
+                stroke="#ff9e3d"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                opacity="0.9"
+              />
+              <line x1="-12" y1="-2" x2="34" y2="-2" stroke="#854b27" strokeWidth="1.4" strokeLinecap="round" />
+              <path d="M -46,1 L -26,-4 L -36,6" fill="none" stroke="#ffb454" strokeWidth="1.5" strokeLinecap="round" />
+              <ellipse cx="53" cy="0" rx="5" ry="8.8" fill="#c69966" stroke="#4f2713" strokeWidth="1.3" />
+              <ellipse cx="53" cy="0" rx="2.1" ry="4.2" fill="#966434" />
+            </g>
+
+            {/* Foreground flame tongues erupting right out of the central teepee junction */}
+            <g
+              style={{
+                transform: `scale(1, ${Math.max(0.5, flameScaleY * 0.94).toFixed(2)})`,
+                transformOrigin: '600px 616px',
+              }}
+            >
+              <path
+                d="M 564,618 C 562,594 574,568 588,546 C 597,572 601,588 602,618 Z"
+                fill={HEARTH_PALETTE.flameOuter}
+                fillOpacity="0.88"
+                className={reducedMotion ? '' : 'hearth-flame-mid'}
+              />
+              <path
+                d="M 594,618 C 596,590 607,564 619,544 C 627,570 634,592 628,618 Z"
+                fill={HEARTH_PALETTE.flameMid}
+                fillOpacity="0.9"
+                className={reducedMotion ? '' : 'hearth-flame-inner'}
+              />
+              <path
+                d="M 583,618 C 584,600 592,584 600,572 C 608,584 616,600 617,618 Z"
+                fill={HEARTH_PALETTE.flameCore}
+                fillOpacity="0.92"
+                className={reducedMotion ? '' : 'hearth-flame-inner'}
+                style={reducedMotion ? undefined : { animationDuration: '1.15s' }}
+              />
+            </g>
+
             <g fill="#190e0c" stroke="#4a261a" strokeWidth="1.2">
               <rect x="470" y="622" width="260" height="7" rx="3" />
               {[494, 536, 578, 622, 664, 706].map((gx) => (

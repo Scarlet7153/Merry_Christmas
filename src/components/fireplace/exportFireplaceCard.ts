@@ -255,9 +255,29 @@ export function exportFireplacePostcardPng(
   ctx.closePath();
   ctx.fill();
 
-  // Firewood logs & 3-layer flame
-  ctx.fillStyle = '#2d160b';
-  ctx.fillRect(505, 625, 190, 26);
+  // Stacked Newly-Lit Oak Logs (Diagonal Crossed Rear Logs + Front Split Log) & 3-Layer Flame
+  ctx.save();
+  ctx.translate(542, 626);
+  ctx.rotate(-0.28);
+  ctx.fillStyle = '#5a2e16';
+  ctx.fillRect(-66, -12, 132, 24);
+  ctx.fillStyle = '#c89b66';
+  ctx.beginPath();
+  ctx.ellipse(-64, 0, 6, 11, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(658, 625);
+  ctx.rotate(0.26);
+  ctx.fillStyle = '#4e2613';
+  ctx.fillRect(-66, -12, 132, 24);
+  ctx.fillStyle = '#c49763';
+  ctx.beginPath();
+  ctx.ellipse(64, 0, 6, 11, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
   const fH = 120 * Math.min(1.45, Math.max(0.45, settings.fireIntensity));
   ctx.fillStyle = HEARTH_PALETTE.flameOuter;
   ctx.beginPath();
@@ -282,6 +302,21 @@ export function exportFireplacePostcardPng(
   ctx.quadraticCurveTo(615, 635 - fH * 0.55, 642, 635);
   ctx.closePath();
   ctx.fill();
+
+  // Front oak log catching the flame & glowing ember crack
+  ctx.fillStyle = '#4a2411';
+  ctx.fillRect(512, 616, 176, 21);
+  ctx.fillStyle = '#c89b66';
+  ctx.beginPath();
+  ctx.ellipse(515, 626, 5.5, 9.5, 0, 0, Math.PI * 2);
+  ctx.ellipse(685, 626, 5.5, 9.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#ff9a38';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(564, 623);
+  ctx.lineTo(636, 623);
+  ctx.stroke();
 
   if (settings.emberLevel > 0) {
     ctx.fillStyle = HEARTH_PALETTE.flameCore;
@@ -382,48 +417,65 @@ export function exportFireplacePostcardPng(
     }
   });
 
-  // 6. 4 Petite Knitted Stockings Hung Directly Along the Oak Mantel
+  // 6. 4 Petite Blank Knitted Stockings Hung Tilted Like Real Mantel Stockings
   const xs = [330, 505, 695, 870];
+  const tilts = [-0.2, -0.13, -0.22, -0.15];
   WISH_CARDS.forEach((card, idx) => {
     const sx = xs[idx];
     const pal = STOCKING_HEX[card.theme] ?? STOCKING_HEX['red-velvet'];
     const isOpened = openedIds.includes(card.id);
+    const pivotX = sx + 16;
+    const pivotY = 236;
 
     // Brass pin on carved oak mantel face
     ctx.fillStyle = '#d4af37';
     ctx.beginPath();
-    ctx.arc(sx, 236, 3.8, 0, Math.PI * 2);
+    ctx.arc(pivotX, pivotY, 3.8, 0, Math.PI * 2);
     ctx.fill();
 
-    // Tucked miniature envelope peeking
+    ctx.save();
+    ctx.translate(pivotX, pivotY);
+    ctx.rotate(tilts[idx]);
+
+    // Satin ribbon loop to cuff top-right corner
+    ctx.strokeStyle = pal.body;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, 2);
+    ctx.lineTo(0, 28);
+    ctx.stroke();
+
+    // Tucked miniature blank envelope peeking
     ctx.fillStyle = pal.dark;
-    ctx.fillRect(sx - 18, 242, 36, 24);
+    ctx.fillRect(-34, 6, 36, 24);
     ctx.strokeStyle = '#d4af37';
     ctx.lineWidth = 1.2;
-    ctx.strokeRect(sx - 18, 242, 36, 24);
+    ctx.strokeRect(-34, 6, 36, 24);
 
-    // Petite stocking boot + cream cuff
+    // Petite stocking boot + cream cuff tilted naturally under gravity
     ctx.fillStyle = pal.body;
     ctx.beginPath();
-    roundedRectPath(sx - 21, 276, 42, 84, 12);
-    roundedRectPath(sx - 42, 326, 56, 32, 15);
+    roundedRectPath(-37, 40, 42, 84, 12);
+    roundedRectPath(-58, 90, 56, 32, 15);
     ctx.fill();
 
     ctx.fillStyle = HEARTH_PALETTE.cream;
     ctx.beginPath();
-    roundedRectPath(sx - 24, 264, 48, 19, 6);
+    roundedRectPath(-40, 28, 48, 19, 6);
     ctx.fill();
 
     if (isOpened) {
       ctx.fillStyle = HEARTH_PALETTE.success;
       ctx.beginPath();
-      ctx.arc(sx + 20, 271, 8, 0, Math.PI * 2);
+      ctx.arc(4, 35, 8, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#071426';
       ctx.font = 'bold 10px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('✓', sx + 20, 275);
+      ctx.fillText('✓', 4, 39);
     }
+
+    ctx.restore();
   });
 
   // 7. Sleeping Cat & Cocoa Cup on Red Rug

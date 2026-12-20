@@ -1,8 +1,11 @@
 import { useEffect, useId, useRef } from 'react';
-import { Check, Sparkles } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { WishCardData, WishCardTheme } from '../../types/christmas';
 import { HEARTH_PALETTE } from './fireplaceConfig';
+
+const STOCKING_RESTING_TILTS = [-11.5, -7.5, -13, -8.5] as const;
+const STOCKING_STAGGER_OFFSETS = ['mt-0', 'mt-2', 'mt-0.5', 'mt-1.5'] as const;
 
 interface StockingVisualTheme {
   bodyLight: string;
@@ -82,9 +85,11 @@ interface HearthStockingProps {
 export function HearthStocking({ card, index, isOpened, onSelect }: HearthStockingProps) {
   const uid = useId();
   const reducedMotion = useReducedMotion();
+  const restingTilt = STOCKING_RESTING_TILTS[index % STOCKING_RESTING_TILTS.length];
+  const staggerClass = STOCKING_STAGGER_OFFSETS[index % STOCKING_STAGGER_OFFSETS.length];
   const swingRef = useRef<HTMLButtonElement | null>(null);
   const physicsRef = useRef({
-    angle: 0,
+    angle: restingTilt,
     velocity: 0,
     hovered: false,
     phase: index * 1.35,
@@ -92,14 +97,15 @@ export function HearthStocking({ card, index, isOpened, onSelect }: HearthStocki
 
   const visual = THEME_STYLES[card.theme];
 
-  // Real damped harmonic spring solver around the top brass nail pivot
+  // Real damped harmonic spring solver around the top-right heel brass nail pivot
   useEffect(() => {
     const el = swingRef.current;
     if (!el || reducedMotion) {
-      if (el) el.style.transform = 'rotate(0deg)';
+      if (el) el.style.transform = `rotate(${restingTilt}deg)`;
       return;
     }
 
+    el.style.transform = `rotate(${restingTilt}deg)`;
     let rafId = 0;
     let last = performance.now();
 
@@ -108,7 +114,8 @@ export function HearthStocking({ card, index, isOpened, onSelect }: HearthStocki
       last = now;
       const p = physicsRef.current;
       const tSec = now / 1000;
-      const ambientTarget = Math.sin(tSec * 1.45 + p.phase) * (p.hovered ? 3.2 : 1.3);
+      const ambientTarget =
+        restingTilt + Math.sin(tSec * 1.35 + p.phase) * (p.hovered ? 3.2 : 1.35);
       const springForce = -42 * (p.angle - ambientTarget);
       const damping = -4.8 * p.velocity;
       p.velocity += (springForce + damping) * dt;
@@ -120,7 +127,7 @@ export function HearthStocking({ card, index, isOpened, onSelect }: HearthStocki
 
     rafId = window.requestAnimationFrame(step);
     return () => window.cancelAnimationFrame(rafId);
-  }, [reducedMotion]);
+  }, [reducedMotion, restingTilt]);
 
   const handleMouseEnter = () => {
     physicsRef.current.hovered = true;
@@ -140,11 +147,11 @@ export function HearthStocking({ card, index, isOpened, onSelect }: HearthStocki
     'M 68,144 L 204,144 C 206,192 206,232 201,264 C 196,292 176,312 146,320 C 114,328 70,326 38,316 C 14,308 4,292 8,270 C 12,248 34,236 60,226 C 72,220 75,208 70,182 C 67,165 68,154 68,144 Z';
 
   return (
-    <div data-hearth-stocking={card.id} className="relative flex flex-col items-center">
-      {/* Top Brass Nail Pivot on Mantel */}
+    <div data-hearth-stocking={card.id} className={`relative flex flex-col items-center ${staggerClass}`}>
+      {/* Top Brass Nail Pivot Positioned Directly Over the Heel-Corner Hanging Loop */}
       <div
         aria-hidden="true"
-        className="pointer-events-none relative z-20 h-3 w-3 rounded-full border border-[#5e3c0b] bg-[radial-gradient(circle_at_35%_30%,#fff3c4,#d4af37_55%,#7c5510)] shadow-[0_3px_8px_rgba(0,0,0,0.65)]"
+        className="pointer-events-none relative left-[72%] z-20 h-2.5 w-2.5 -translate-x-1/2 self-start rounded-full border border-[#5e3c0b] bg-[radial-gradient(circle_at_35%_30%,#fff3c4,#d4af37_55%,#7c5510)] shadow-[0_3px_8px_rgba(0,0,0,0.65)]"
       />
 
       <button
@@ -155,7 +162,7 @@ export function HearthStocking({ card, index, isOpened, onSelect }: HearthStocki
         onMouseLeave={handleMouseLeave}
         aria-label={`Mở thiệp ${card.label}`}
         style={{
-          transformOrigin: '50% -4px',
+          transformOrigin: '72% -1px',
           willChange: 'transform',
         }}
         className="group relative -mt-1 w-[min(40vw,138px)] cursor-pointer text-left transition-[filter] duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffd47e] focus-visible:ring-offset-4 focus-visible:ring-offset-[#140b10] sm:w-[144px] lg:w-[122px] xl:w-[134px]"
@@ -209,16 +216,16 @@ export function HearthStocking({ card, index, isOpened, onSelect }: HearthStocki
               </clipPath>
             </defs>
 
-            {/* Satin Ribbon Loop Hooking Up to the Brass Nail */}
+            {/* Satin Ribbon Loop Sewn at Top-Right Heel Corner Hooking Up to the Brass Nail */}
             <path
-              d="M 118,118 L 116,6 C 116,1 124,1 124,6 L 122,118"
+              d="M 169,118 L 169,7 C 169,1 177,1 177,7 L 176,118"
               fill="none"
               stroke={visual.ribbon}
               strokeWidth="6.5"
               strokeLinecap="round"
             />
             <path
-              d="M 118,118 L 116,6 C 116,1 124,1 124,6 L 122,118"
+              d="M 169,118 L 169,7 C 169,1 177,1 177,7 L 176,118"
               fill="none"
               stroke="#ffd47e"
               strokeOpacity="0.45"
@@ -228,7 +235,7 @@ export function HearthStocking({ card, index, isOpened, onSelect }: HearthStocki
             {/* Deep Inner Stocking Pocket Shadow */}
             <ellipse cx="136" cy="116" rx="68" ry="10" fill="#0d0607" />
 
-            {/* Tucked Vertical (Rotated -90deg Style) Envelope Peeking Deep From Cuff */}
+            {/* Tucked Vertical Sealed Envelope Peeking Cleanly From Cuff (No Text Clutter) */}
             <g>
               <rect
                 x="76"
@@ -251,18 +258,6 @@ export function HearthStocking({ card, index, isOpened, onSelect }: HearthStocki
                 strokeOpacity="0.58"
                 strokeWidth="1.15"
               />
-              <text
-                x="136"
-                y="49"
-                textAnchor="middle"
-                fill="#fffdf7"
-                fillOpacity="0.86"
-                fontSize="6.5"
-                letterSpacing="1.6"
-                fontWeight="600"
-              >
-                NOEL ATELIER · 2026
-              </text>
               {/* Wax Seal Emblem Sitting Above Cuff Rim */}
               <circle
                 cx="136"
@@ -273,16 +268,11 @@ export function HearthStocking({ card, index, isOpened, onSelect }: HearthStocki
                 strokeOpacity="0.55"
                 strokeWidth="1"
               />
-              <text
-                x="136"
-                y="98.5"
-                textAnchor="middle"
+              <path
+                d="M136,85.5 L138.3,91.7 L144.5,94 L138.3,96.3 L136,102.5 L133.7,96.3 L127.5,94 L133.7,91.7 Z"
                 fill={visual.sealText}
-                fontSize="11"
-                fontWeight="700"
-              >
-                {card.symbol}
-              </text>
+                fillOpacity="0.9"
+              />
             </g>
 
             {/* Knitted Stocking Body with Fair-Isle 4-Point Stars & Diamonds + Darker Heel/Toe Caps */}
@@ -334,6 +324,21 @@ export function HearthStocking({ card, index, isOpened, onSelect }: HearthStocki
                 )}
               </g>
 
+              {/* Subtle Mid-Ankle Hand-Stitched Nordic Motif + Gold Trim Dots */}
+              <g opacity="0.65">
+                <path
+                  d="M 88,224 L 106,214 L 124,224 L 142,214 L 160,224 L 178,214 L 194,224"
+                  fill="none"
+                  stroke={HEARTH_PALETTE.cream}
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                {[97, 133, 169].map((dx) => (
+                  <circle key={`dot-${dx}`} cx={dx} cy="232" r="2.2" fill="#ffd47e" />
+                ))}
+              </g>
+
               {/* Soft shadow cast down by plush cuff */}
               <rect x="62" y="142" width="150" height="14" fill="#000000" fillOpacity="0.38" />
             </g>
@@ -365,26 +370,12 @@ export function HearthStocking({ card, index, isOpened, onSelect }: HearthStocki
             ))}
           </svg>
 
-          {/* Woven Label + Title + Subtitle + Interactive "CHẠM ĐỂ MỞ" Chip */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-[10%] left-[8%] right-[12%] z-20 flex flex-col items-center text-center">
-            <span className="rounded bg-[#140b10]/60 px-1.5 py-[1px] font-display text-[8px] font-semibold uppercase tracking-[0.1em] text-[#fffdf7] shadow-sm sm:text-[8.5px] xl:text-[9.5px]">
-              {card.coverTitle}
-            </span>
-            <span className="mt-0.5 font-cormorant text-[10px] leading-tight italic text-[#f6e8cf]/95 xl:text-[11px]">
-              {card.coverSubtitle}
-            </span>
-            <span className="mt-1 inline-flex items-center gap-0.5 rounded-full border border-[#ffd47e]/55 bg-[#140b10]/88 px-2 py-[1px] text-[7px] font-semibold uppercase tracking-[0.13em] text-[#ffd47e] shadow-md transition-colors group-hover:border-[#ffd47e] group-hover:bg-[#7c3a28]">
-              <Sparkles className="h-2 w-2" />
-              <span>CHẠM ĐỂ MỞ</span>
-            </span>
-          </div>
-
           {/* Green Opened Check Badge (`✓`) Once Letter Has Been Read */}
           {isOpened && (
             <span
               data-stocking-opened-badge="true"
               aria-label="Đã đọc lá thư"
-              className="pointer-events-none absolute right-[10%] top-[30%] z-30 flex h-5 w-5 items-center justify-center rounded-full border border-[#fffdf7]/80 bg-[#3ecf8e] text-[#071426] shadow-[0_3px_10px_rgba(62,207,142,0.6)]"
+              className="pointer-events-none absolute right-[8%] top-[30%] z-30 flex h-5 w-5 items-center justify-center rounded-full border border-[#fffdf7]/80 bg-[#3ecf8e] text-[#071426] shadow-[0_3px_10px_rgba(62,207,142,0.6)]"
             >
               <Check className="h-3 w-3" strokeWidth={3} />
             </span>
