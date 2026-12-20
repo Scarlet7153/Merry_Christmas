@@ -75,14 +75,21 @@ interface HearthStockingProps {
   card: WishCardData;
   index: number;
   isOpened: boolean;
-  onSelect: (card: WishCardData) => void;
+  onSelect: (card: WishCardData, rect?: DOMRect) => void;
+  containerRef?: (el: HTMLDivElement | null) => void;
 }
 
 /**
  * Spring-physics animated knitted stocking hung from a brass nail via satin
  * ribbon, tucked with a 90deg-rotated sealed envelope protruding from its cream cuff.
  */
-export function HearthStocking({ card, index, isOpened, onSelect }: HearthStockingProps) {
+export function HearthStocking({
+  card,
+  index,
+  isOpened,
+  onSelect,
+  containerRef,
+}: HearthStockingProps) {
   const uid = useId();
   const reducedMotion = useReducedMotion();
   const restingTilt = STOCKING_RESTING_TILTS[index % STOCKING_RESTING_TILTS.length];
@@ -140,14 +147,18 @@ export function HearthStocking({ card, index, isOpened, onSelect }: HearthStocki
 
   const handleClick = () => {
     physicsRef.current.velocity += index % 2 === 0 ? -36 : 36;
-    onSelect(card);
+    onSelect(card, swingRef.current?.getBoundingClientRect());
   };
 
   const sockPath =
     'M 68,144 L 204,144 C 206,192 206,232 201,264 C 196,292 176,312 146,320 C 114,328 70,326 38,316 C 14,308 4,292 8,270 C 12,248 34,236 60,226 C 72,220 75,208 70,182 C 67,165 68,154 68,144 Z';
 
   return (
-    <div data-hearth-stocking={card.id} className={`relative flex flex-col items-center ${staggerClass}`}>
+    <div
+      ref={containerRef}
+      data-hearth-stocking={card.id}
+      className={`relative flex flex-col items-center ${staggerClass}`}
+    >
       {/* Top Brass Nail Pivot Positioned Directly Over the Heel-Corner Hanging Loop */}
       <div
         aria-hidden="true"

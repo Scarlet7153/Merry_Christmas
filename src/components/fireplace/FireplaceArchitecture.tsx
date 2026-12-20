@@ -381,7 +381,7 @@ export function FireplaceRoomBackdrop({
             strokeWidth="2.2"
           />
 
-          {/* Rear Burning Oak Logs + Pulsing Glowing Ember Coal Bed */}
+          {/* Z=1: Glowing Ember Coal Bed + Rear Angled Log #1 (Behind Flames) */}
           <g transform="translate(0, 6)">
             <ellipse cx="600" cy="634" rx="138" ry="16" fill="#3a0b02" />
             <ellipse cx="600" cy="632" rx="110" ry="11" fill="#e64506" fillOpacity="0.82" />
@@ -394,72 +394,13 @@ export function FireplaceRoomBackdrop({
               className={reducedMotion ? '' : 'hearth-flame-inner'}
             />
 
-            {/* Stacked Teepee Firewood Frame ("Nhúm lửa" — Steep Diagonal Rear Logs Leaning Inward to Apex) */}
-            {/* Back center vertical support spine log inside the teepee */}
-            <g transform="translate(601, 582) rotate(82)">
-              <rect
-                x="-56"
-                y="-9"
-                width="112"
-                height="18"
-                rx="7"
-                fill={`url(#fireLogLeft-${uid})`}
-                stroke="#220d06"
-                strokeWidth="1.2"
-              />
-            </g>
-
-            {/* Steep rear-left oak log leaning up-right into apex (/ side of teepee) */}
-            <g transform="translate(550, 584) rotate(-38)">
-              <rect
-                x="-68"
-                y="-11"
-                width="136"
-                height="22"
-                rx="8"
-                fill={`url(#fireLogLeft-${uid})`}
-                stroke="#240e06"
-                strokeWidth="1.4"
-              />
-              <line x1="-42" y1="-3" x2="18" y2="-3" stroke="#8a502d" strokeOpacity="0.6" strokeWidth="1.4" />
-              <line x1="-32" y1="5" x2="36" y2="5" stroke="#220c05" strokeWidth="1.5" />
-              <path d="M 32,-1 L 56,-5 L 50,6" fill="none" stroke="#ff9a38" strokeWidth="1.8" strokeLinecap="round" />
-              {/* Fresh cut wood-grain end sitting cleanly on left hearth grate */}
-              <ellipse cx="-63" cy="0" rx="5.5" ry="9.5" fill="#c79b68" stroke="#572c14" strokeWidth="1.3" />
-              <ellipse cx="-63" cy="0" rx="2.3" ry="4.5" fill="#9a6838" />
-            </g>
-
-            {/* Steep rear-right oak log leaning up-left into apex (\ side of teepee) */}
-            <g transform="translate(650, 584) rotate(38)">
-              <rect
-                x="-68"
-                y="-11"
-                width="136"
-                height="22"
-                rx="8"
-                fill={`url(#fireLogRight-${uid})`}
-                stroke="#240e06"
-                strokeWidth="1.4"
-              />
-              <line x1="-18" y1="-3" x2="44" y2="-3" stroke="#884f2b" strokeOpacity="0.6" strokeWidth="1.4" />
-              <line x1="-36" y1="5" x2="34" y2="5" stroke="#220c05" strokeWidth="1.5" />
-              <path d="M -56,-3 L -34,4 L -44,8" fill="none" stroke="#ff9a38" strokeWidth="1.8" strokeLinecap="round" />
-              {/* Fresh cut wood-grain end sitting cleanly on right hearth grate */}
-              <ellipse cx="63" cy="0" rx="5.5" ry="9.5" fill="#c49763" stroke="#522912" strokeWidth="1.3" />
-              <ellipse cx="63" cy="0" rx="2.3" ry="4.5" fill="#966434" />
-            </g>
-
-            {/* Crisp crisscrossed kindling sticks inside hollow core catching first fire */}
-            <rect x="546" y="612" width="76" height="7" rx="3.5" transform="rotate(-18 584 615)" fill="#4c2511" stroke="#ff7a2e" strokeOpacity="0.55" strokeWidth="1" />
-            <rect x="580" y="612" width="76" height="7" rx="3.5" transform="rotate(19 618 615)" fill="#43200e" stroke="#ff7a2e" strokeOpacity="0.55" strokeWidth="1" />
-
-            {/* Pulsing embers speckled across logs */}
+            {/* Pulsing embers speckled across coal bed */}
             {[545, 578, 608, 640, 562, 622].map((ex, i) => (
               <circle
                 key={`coal-${i}`}
                 cx={ex}
-                cy={608 + (i % 3) * 5}
-                r={2.5 + (i % 2)}
+                cy={616 + (i % 3) * 4}
+                r={2.4 + (i % 2)}
                 fill="#ffd47e"
                 className={reducedMotion ? '' : 'animate-sparkle-pulse'}
                 style={reducedMotion ? undefined : { animationDelay: `${i * 0.35}s` }}
@@ -467,91 +408,101 @@ export function FireplaceRoomBackdrop({
             ))}
           </g>
 
-          {/* Multi-Layer Organic Animated Fire (Soft Bloom + Staggered Tongues Anchored Behind Grate) */}
+          {/* Cây củi 1 (Nằm phía sau, chếch nhẹ từ dưới-trái lên sau lõi lửa) */}
+          <g transform="translate(562, 606) rotate(-14)">
+            <rect
+              x="-74"
+              y="-11"
+              width="148"
+              height="22"
+              rx="8"
+              fill={`url(#fireLogLeft-${uid})`}
+              stroke="#240e06"
+              strokeWidth="1.4"
+            />
+            <line x1="-48" y1="-3" x2="18" y2="-3" stroke="#8a502d" strokeOpacity="0.6" strokeWidth="1.4" />
+            <ellipse cx="-69" cy="0" rx="5.5" ry="9.5" fill="#cda16e" stroke="#572c14" strokeWidth="1.3" />
+            <ellipse cx="-69" cy="0" rx="2.3" ry="4.4" fill="#9a6838" />
+          </g>
+
+          {/* Z=2: Animated Hearth Flames Cradled Cleanly Behind Front Logs (Zero Overlap Over Front Wood) */}
           <g
             style={{
               transform: `scale(1, ${flameScaleY.toFixed(2)})`,
-              transformOrigin: '600px 632px',
+              transformOrigin: '600px 612px',
             }}
           >
-            {/* Ambient radial blaze glow behind the flame tongues */}
             <ellipse
               cx="600"
-              cy="562"
-              rx="108"
-              ry="78"
+              cy="552"
+              rx="96"
+              ry="72"
               fill="#ff6a22"
               fillOpacity="0.34"
               filter={`url(#flameHalo-${uid})`}
             />
 
-            {/* Outer fiery orange flame tongues (3 staggered silhouettes anchored into logs at y=636) */}
             <path
-              d="M 492,636 C 482,586 502,538 528,494 C 542,528 552,534 558,636 Z"
+              d="M 526,618 C 518,572 532,530 554,492 C 564,522 572,526 576,618 Z"
               fill="#ff5c1a"
               fillOpacity="0.88"
               className={reducedMotion ? '' : 'hearth-flame-outer'}
               style={reducedMotion ? undefined : { animationDuration: '1.95s', animationDelay: '-0.6s' }}
             />
             <path
-              d="M 642,636 C 648,542 658,522 670,486 C 696,534 714,582 706,636 Z"
+              d="M 624,618 C 630,536 640,518 652,486 C 674,528 684,574 674,618 Z"
               fill="#ff631e"
               fillOpacity="0.88"
               className={reducedMotion ? '' : 'hearth-flame-outer'}
               style={reducedMotion ? undefined : { animationDuration: '2.25s', animationDelay: '-1.3s' }}
             />
             <path
-              d="M 526,636 C 520,574 548,526 570,488 C 580,516 588,510 598,448 C 618,498 634,514 648,476 C 674,522 686,580 676,636 Z"
+              d="M 540,618 C 536,564 558,520 578,484 C 587,510 594,504 602,448 C 618,494 632,510 644,474 C 664,518 672,570 662,618 Z"
               fill={HEARTH_PALETTE.flameOuter}
               fillOpacity="0.94"
               className={reducedMotion ? '' : 'hearth-flame-outer'}
             />
-
-            {/* Middle luminous amber tongues */}
             <path
-              d="M 518,636 C 516,588 538,554 556,522 C 568,550 578,556 584,636 Z"
+              d="M 544,618 C 542,576 560,546 574,518 C 584,544 592,550 596,618 Z"
               fill={HEARTH_PALETTE.flameMid}
-              fillOpacity="0.92"
+              fillOpacity="0.9"
               className={reducedMotion ? '' : 'hearth-flame-mid'}
               style={reducedMotion ? undefined : { animationDelay: '-0.75s' }}
             />
             <path
-              d="M 548,636 C 546,582 572,538 596,492 C 618,534 636,544 652,516 C 668,554 674,592 664,636 Z"
+              d="M 556,618 C 554,572 576,532 598,490 C 618,528 632,538 644,512 C 656,548 660,582 650,618 Z"
               fill={HEARTH_PALETTE.flameMid}
-              fillOpacity="0.96"
+              fillOpacity="0.95"
               className={reducedMotion ? '' : 'hearth-flame-mid'}
             />
-
-            {/* Inner white-gold superheated core */}
             <path
-              d="M 558,636 C 556,598 574,562 594,526 C 606,554 614,556 624,532 C 638,566 646,598 640,636 Z"
+              d="M 566,618 C 564,586 580,554 598,524 C 608,548 616,550 624,528 C 636,558 642,586 636,618 Z"
               fill={HEARTH_PALETTE.flameCore}
               className={reducedMotion ? '' : 'hearth-flame-inner'}
             />
             <path
-              d="M 568,634 C 569,614 582,592 600,578 C 618,592 631,614 632,634 Z"
+              d="M 576,616 C 577,598 588,578 602,566 C 616,578 626,598 626,616 Z"
               fill="#fff7d6"
               fillOpacity="0.88"
               className={reducedMotion ? '' : 'hearth-flame-inner'}
               style={reducedMotion ? undefined : { animationDuration: '1.05s' }}
             />
 
-            {/* Rising detached flickering flame wisps */}
             {!reducedMotion && (
               <>
                 <path
-                  d="M 564,518 C 560,504 567,492 571,482 C 575,494 574,506 564,518 Z"
+                  d="M 572,516 C 568,502 575,490 579,480 C 583,492 582,504 572,516 Z"
                   fill="#ff9e42"
                   className="hearth-flame-lick"
                 />
                 <path
-                  d="M 602,494 C 597,476 605,460 610,446 C 616,464 612,482 602,494 Z"
+                  d="M 604,492 C 599,474 607,458 612,444 C 618,462 614,480 604,492 Z"
                   fill={HEARTH_PALETTE.flameCore}
                   className="hearth-flame-lick"
                   style={{ animationDelay: '0.65s' }}
                 />
                 <path
-                  d="M 634,514 C 630,498 637,486 642,476 C 646,490 644,504 634,514 Z"
+                  d="M 632,512 C 628,496 635,484 640,474 C 644,488 642,502 632,512 Z"
                   fill="#ff8a36"
                   className="hearth-flame-lick"
                   style={{ animationDelay: '1.25s' }}
@@ -560,101 +511,77 @@ export function FireplaceRoomBackdrop({
             )}
           </g>
 
-          {/* Front Teepee Split Logs Chụm Đầu Lại + Foreground Flame Licks Wrapping Wood + Iron Grate */}
-          <g>
-            {/* Front-left split log leaning inward up-right toward the blazing center heart */}
-            <g transform="translate(534, 608) rotate(-25)">
-              <rect
-                x="-58"
-                y="-10"
-                width="116"
-                height="20"
-                rx="8"
-                fill={`url(#fireLogLeft-${uid})`}
-                stroke="#220e07"
-                strokeWidth="1.4"
-              />
-              <path
-                d="M 10,9 Q 36,6 54,-1"
-                fill="none"
-                stroke="#ff9e3d"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                opacity="0.9"
-              />
-              <line x1="-34" y1="-2" x2="12" y2="-2" stroke="#854b27" strokeWidth="1.4" strokeLinecap="round" />
-              <path d="M 28,-4 L 48,1 L 38,6" fill="none" stroke="#ffb454" strokeWidth="1.5" strokeLinecap="round" />
-              <ellipse cx="-53" cy="0" rx="5" ry="8.8" fill="#cda16e" stroke="#4f2713" strokeWidth="1.3" />
-              <ellipse cx="-53" cy="0" rx="2.1" ry="4.2" fill="#9c6a3a" />
-            </g>
+          {/* Z=3: Front 2 Crossed Solid Oak Logs Sitting Cleanly IN FRONT OF the Flame Base */}
+          {/* Cây củi 2 (Nằm bên dưới, hơi nghiêng từ trái qua phải, đỡ cây gác chéo) */}
+          <g transform="translate(612, 617) rotate(-6)">
+            <rect
+              x="-78"
+              y="-11"
+              width="156"
+              height="22"
+              rx="8"
+              fill="#4e2613"
+              stroke="#220d06"
+              strokeWidth="1.5"
+            />
+            <path
+              d="M -32,-10 Q 8,-12 48,-10"
+              fill="none"
+              stroke="#ff9e3d"
+              strokeOpacity="0.72"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+            <line x1="-52" y1="-2" x2="26" y2="-2" stroke="#7d4726" strokeOpacity="0.55" strokeWidth="1.4" />
+            <line x1="-18" y1="5" x2="54" y2="5" stroke="#240e06" strokeWidth="1.5" />
+            <ellipse cx="-73" cy="0" rx="5.5" ry="9.5" fill="#cda16e" stroke="#4f2713" strokeWidth="1.3" />
+            <ellipse cx="-73" cy="0" rx="2.3" ry="4.4" fill="#9a6838" />
+            <ellipse cx="73" cy="0" rx="5.5" ry="9.5" fill="#c49763" stroke="#4f2713" strokeWidth="1.3" />
+            <ellipse cx="73" cy="0" rx="2.3" ry="4.4" fill="#966434" />
+          </g>
 
-            {/* Front-right split log leaning inward up-left toward the blazing center heart */}
-            <g transform="translate(666, 608) rotate(25)">
-              <rect
-                x="-58"
-                y="-10"
-                width="116"
-                height="20"
-                rx="8"
-                fill={`url(#fireLogRight-${uid})`}
-                stroke="#220e07"
-                strokeWidth="1.4"
-              />
-              <path
-                d="M -54,-1 Q -36,6 -10,9"
-                fill="none"
-                stroke="#ff9e3d"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                opacity="0.9"
-              />
-              <line x1="-12" y1="-2" x2="34" y2="-2" stroke="#854b27" strokeWidth="1.4" strokeLinecap="round" />
-              <path d="M -46,1 L -26,-4 L -36,6" fill="none" stroke="#ffb454" strokeWidth="1.5" strokeLinecap="round" />
-              <ellipse cx="53" cy="0" rx="5" ry="8.8" fill="#c69966" stroke="#4f2713" strokeWidth="1.3" />
-              <ellipse cx="53" cy="0" rx="2.1" ry="4.2" fill="#966434" />
-            </g>
+          {/* Cây củi 3 (Gác chéo X từ trái-trên xuống phải-dưới ngay trước đáy ngọn lửa) */}
+          <g transform="translate(600, 608) rotate(13)">
+            <rect
+              x="-84"
+              y="-11.5"
+              width="168"
+              height="23"
+              rx="8.5"
+              fill="#67371b"
+              stroke="#220d06"
+              strokeWidth="1.5"
+            />
+            {/* Warm amber bounce highlight along top bark edge lit by the fire behind it */}
+            <path
+              d="M -42,-10.5 Q 0,-12 38,-10.5"
+              fill="none"
+              stroke="#ffb454"
+              strokeOpacity="0.88"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+            />
+            <line x1="-58" y1="-2" x2="24" y2="-2" stroke="#8f542f" strokeOpacity="0.6" strokeWidth="1.5" />
+            <line x1="-30" y1="5" x2="56" y2="5" stroke="#2a1108" strokeWidth="1.5" />
+            <ellipse cx="-79" cy="0" rx="5.5" ry="10" fill="#d3a874" stroke="#4f2713" strokeWidth="1.4" />
+            <ellipse cx="-79" cy="0" rx="2.4" ry="4.6" fill="#9c6a3a" />
+            <ellipse cx="79" cy="0" rx="5.5" ry="10" fill="#c89b66" stroke="#4f2713" strokeWidth="1.4" />
+            <ellipse cx="79" cy="0" rx="2.4" ry="4.6" fill="#966434" />
+          </g>
 
-            {/* Foreground flame tongues erupting right out of the central teepee junction */}
-            <g
-              style={{
-                transform: `scale(1, ${Math.max(0.5, flameScaleY * 0.94).toFixed(2)})`,
-                transformOrigin: '600px 616px',
-              }}
-            >
+          {/* Z=4: Wrought-Iron Hearth Log Grate & Brass-Rimmed Andiron Finials */}
+          <g fill="#190e0c" stroke="#4a261a" strokeWidth="1.2">
+            <rect x="470" y="622" width="260" height="7" rx="3" />
+            {[494, 536, 578, 622, 664, 706].map((gx) => (
               <path
-                d="M 564,618 C 562,594 574,568 588,546 C 597,572 601,588 602,618 Z"
-                fill={HEARTH_PALETTE.flameOuter}
-                fillOpacity="0.88"
-                className={reducedMotion ? '' : 'hearth-flame-mid'}
+                key={`grate-${gx}`}
+                d={`M ${gx - 3},640 L ${gx - 2},614 L ${gx + 2},614 L ${gx + 3},640 Z`}
               />
-              <path
-                d="M 594,618 C 596,590 607,564 619,544 C 627,570 634,592 628,618 Z"
-                fill={HEARTH_PALETTE.flameMid}
-                fillOpacity="0.9"
-                className={reducedMotion ? '' : 'hearth-flame-inner'}
-              />
-              <path
-                d="M 583,618 C 584,600 592,584 600,572 C 608,584 616,600 617,618 Z"
-                fill={HEARTH_PALETTE.flameCore}
-                fillOpacity="0.92"
-                className={reducedMotion ? '' : 'hearth-flame-inner'}
-                style={reducedMotion ? undefined : { animationDuration: '1.15s' }}
-              />
-            </g>
-
-            <g fill="#190e0c" stroke="#4a261a" strokeWidth="1.2">
-              <rect x="470" y="622" width="260" height="7" rx="3" />
-              {[494, 536, 578, 622, 664, 706].map((gx) => (
-                <path
-                  key={`grate-${gx}`}
-                  d={`M ${gx - 3},640 L ${gx - 2},614 L ${gx + 2},614 L ${gx + 3},640 Z`}
-                />
-              ))}
-              <path d="M 462,648 L 468,608 L 474,648 Z" />
-              <circle cx="468" cy="605" r="6" fill="#23120e" stroke="#d4af37" strokeOpacity="0.45" />
-              <path d="M 726,648 L 732,608 L 738,648 Z" />
-              <circle cx="732" cy="605" r="6" fill="#23120e" stroke="#d4af37" strokeOpacity="0.45" />
-            </g>
+            ))}
+            <path d="M 462,648 L 468,608 L 474,648 Z" />
+            <circle cx="468" cy="605" r="6" fill="#23120e" stroke="#d4af37" strokeOpacity="0.45" />
+            <path d="M 726,648 L 732,608 L 738,648 Z" />
+            <circle cx="732" cy="605" r="6" fill="#23120e" stroke="#d4af37" strokeOpacity="0.45" />
           </g>
 
           {/* Left Hearthside Firewood Holder + Split Birch Logs */}

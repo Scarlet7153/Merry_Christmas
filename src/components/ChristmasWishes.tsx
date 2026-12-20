@@ -32,12 +32,14 @@ export function ChristmasWishes() {
   const [settings, setSettings] = useState<HearthSettings>(DEFAULT_HEARTH_SETTINGS);
   const [openedIds, setOpenedIds] = useState<string[]>([]);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const [originRect, setOriginRect] = useState<DOMRect | null>(null);
   const [audio, setAudio] = useState<AudioState>(() => christmasAudio.getState());
   const [celebrationTrigger, setCelebrationTrigger] = useState(0);
   const [showAllOpenedToast, setShowAllOpenedToast] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
 
   const celebratedRef = useRef(false);
+  const stockingElsRef = useRef<(HTMLDivElement | null)[]>([]);
   const allOpened = openedIds.length >= WISH_CARDS.length;
 
   useEffect(() => {
@@ -67,9 +69,11 @@ export function ChristmasWishes() {
     });
   }, []);
 
-  const handleSelectStocking = (card: WishCardData) => {
+  const handleSelectStocking = (card: WishCardData, rect?: DOMRect) => {
     const idx = WISH_CARDS.findIndex((c) => c.id === card.id);
     if (idx === -1) return;
+    const measuredRect = rect ?? stockingElsRef.current[idx]?.getBoundingClientRect() ?? null;
+    setOriginRect(measuredRect);
     christmasAudio.playChime('letter-open');
     markCardOpened(card.id);
     setActiveIndex(idx);
@@ -78,6 +82,8 @@ export function ChristmasWishes() {
   const handleSelectModalIndex = (nextIdx: number) => {
     const bounded = ((nextIdx % WISH_CARDS.length) + WISH_CARDS.length) % WISH_CARDS.length;
     const target = WISH_CARDS[bounded];
+    const measuredRect = stockingElsRef.current[bounded]?.getBoundingClientRect() ?? null;
+    setOriginRect(measuredRect);
     if (target) {
       christmasAudio.playChime('letter-open');
       markCardOpened(target.id);
@@ -197,6 +203,9 @@ export function ChristmasWishes() {
                 index={index}
                 isOpened={openedIds.includes(card.id)}
                 onSelect={handleSelectStocking}
+                containerRef={(el) => {
+                  stockingElsRef.current[index] = el;
+                }}
               />
             ))}
           </div>
@@ -248,10 +257,11 @@ export function ChristmasWishes() {
         onExportPng={handleExportPng}
       />
 
-      {/* Aged Cream Parchment Letter Modal w/ Prev/Next, Progress Dots & Signature */}
+      {/* 6-Step 3D Envelope Extraction + Tri-Fold Unfolding Aged Parchment Letter Modal */}
       <HearthLetterModal
         cards={WISH_CARDS}
         activeIndex={activeIndex}
+        originRect={originRect}
         openedIds={openedIds}
         recipientName={recipientName}
         onClose={() => setActiveIndex(null)}

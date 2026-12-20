@@ -255,68 +255,59 @@ export function exportFireplacePostcardPng(
   ctx.closePath();
   ctx.fill();
 
-  // Stacked Newly-Lit Oak Logs (Diagonal Crossed Rear Logs + Front Split Log) & 3-Layer Flame
-  ctx.save();
-  ctx.translate(542, 626);
-  ctx.rotate(-0.28);
-  ctx.fillStyle = '#5a2e16';
-  ctx.fillRect(-66, -12, 132, 24);
-  ctx.fillStyle = '#c89b66';
-  ctx.beginPath();
-  ctx.ellipse(-64, 0, 6, 11, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+  // Z=1 Rear Oak Log #1 -> Z=2 Flame Behind Front Logs -> Z=3 Front 2 Crossed Logs
+  const drawStackedLog = (
+    cx: number,
+    cy: number,
+    angleRad: number,
+    len: number,
+    w: number,
+    bark: string
+  ) => {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angleRad);
+    ctx.fillStyle = bark;
+    ctx.fillRect(-len / 2, -w / 2, len, w);
+    ctx.fillStyle = '#cda16e';
+    ctx.beginPath();
+    ctx.ellipse(-(len - 6) / 2, 0, 5.2, w * 0.45, 0, 0, Math.PI * 2);
+    ctx.ellipse((len - 6) / 2, 0, 5.2, w * 0.45, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  };
 
-  ctx.save();
-  ctx.translate(658, 625);
-  ctx.rotate(0.26);
-  ctx.fillStyle = '#4e2613';
-  ctx.fillRect(-66, -12, 132, 24);
-  ctx.fillStyle = '#c49763';
-  ctx.beginPath();
-  ctx.ellipse(64, 0, 6, 11, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+  // Log 1 (Rear angled left-to-right behind flame)
+  drawStackedLog(562, 624, -0.24, 146, 20, '#5a2e16');
 
-  const fH = 120 * Math.min(1.45, Math.max(0.45, settings.fireIntensity));
+  const fH = 112 * Math.min(1.45, Math.max(0.45, settings.fireIntensity));
   ctx.fillStyle = HEARTH_PALETTE.flameOuter;
   ctx.beginPath();
-  ctx.moveTo(495, 635);
-  ctx.quadraticCurveTo(545, 635 - fH, 600, 635 - fH * 1.15);
-  ctx.quadraticCurveTo(655, 635 - fH, 705, 635);
+  ctx.moveTo(528, 634);
+  ctx.quadraticCurveTo(560, 634 - fH, 600, 634 - fH * 1.15);
+  ctx.quadraticCurveTo(640, 634 - fH, 672, 634);
   ctx.closePath();
   ctx.fill();
 
   ctx.fillStyle = HEARTH_PALETTE.flameMid;
   ctx.beginPath();
-  ctx.moveTo(525, 635);
-  ctx.quadraticCurveTo(568, 635 - fH * 0.85, 600, 635 - fH * 0.92);
-  ctx.quadraticCurveTo(632, 635 - fH * 0.85, 675, 635);
+  ctx.moveTo(546, 634);
+  ctx.quadraticCurveTo(574, 634 - fH * 0.85, 600, 634 - fH * 0.92);
+  ctx.quadraticCurveTo(626, 634 - fH * 0.85, 654, 634);
   ctx.closePath();
   ctx.fill();
 
   ctx.fillStyle = HEARTH_PALETTE.flameCore;
   ctx.beginPath();
-  ctx.moveTo(558, 635);
-  ctx.quadraticCurveTo(585, 635 - fH * 0.55, 600, 635 - fH * 0.62);
-  ctx.quadraticCurveTo(615, 635 - fH * 0.55, 642, 635);
+  ctx.moveTo(568, 634);
+  ctx.quadraticCurveTo(586, 634 - fH * 0.55, 600, 634 - fH * 0.62);
+  ctx.quadraticCurveTo(614, 634 - fH * 0.55, 632, 634);
   ctx.closePath();
   ctx.fill();
 
-  // Front oak log catching the flame & glowing ember crack
-  ctx.fillStyle = '#4a2411';
-  ctx.fillRect(512, 616, 176, 21);
-  ctx.fillStyle = '#c89b66';
-  ctx.beginPath();
-  ctx.ellipse(515, 626, 5.5, 9.5, 0, 0, Math.PI * 2);
-  ctx.ellipse(685, 626, 5.5, 9.5, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = '#ff9a38';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(564, 623);
-  ctx.lineTo(636, 623);
-  ctx.stroke();
+  // Log 2 & Log 3 (Front solid crossed logs resting cleanly over flame base)
+  drawStackedLog(612, 634, -0.1, 152, 20, '#4e2613');
+  drawStackedLog(600, 624, 0.22, 166, 21, '#67371b');
 
   if (settings.emberLevel > 0) {
     ctx.fillStyle = HEARTH_PALETTE.flameCore;
