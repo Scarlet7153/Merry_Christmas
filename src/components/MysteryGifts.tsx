@@ -96,8 +96,9 @@ export function MysteryGifts() {
     <section
       ref={sectionRef}
       id="mystery-gifts"
+      data-fullpage-section="mystery-gifts"
       aria-label="Mystery Christmas Gifts"
-      className="relative z-30 mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-28"
+      className="relative z-30 mx-auto flex min-h-[100dvh] max-w-6xl snap-start snap-always flex-col justify-center px-5 py-6 sm:px-8 sm:py-8"
     >
       <div className="mx-auto max-w-2xl text-center">
         <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D4AF37]">
@@ -122,13 +123,13 @@ export function MysteryGifts() {
       </div>
 
       {/* 3D Interactive Gift Stage */}
-      <div className="relative mt-10 overflow-hidden rounded-3xl border border-[#D4AF37]/35 bg-[radial-gradient(ellipse_at_50%_35%,rgba(212,175,55,0.14),rgba(7,20,38,0.82)_70%)] shadow-glass">
-        <div className="h-[360px] w-full sm:h-[400px]">
+      <div className="relative mt-5 overflow-hidden rounded-3xl border border-[#D4AF37]/35 bg-[radial-gradient(ellipse_at_50%_35%,rgba(212,175,55,0.14),rgba(7,20,38,0.82)_70%)] shadow-glass sm:mt-6">
+        <div className="h-[clamp(220px,35dvh,350px)] w-full">
           {canUseWebGL && !contextLost && shouldMountWebGL ? (
             <WebGLErrorBoundary fallback={stageFallback}>
               <Suspense
                 fallback={
-                  <div className="flex h-[360px] w-full items-center justify-center text-xs uppercase tracking-[0.22em] text-[#F6E29D]/70 sm:h-[400px]">
+                  <div className="flex h-[clamp(220px,35dvh,350px)] w-full items-center justify-center text-xs uppercase tracking-[0.22em] text-[#F6E29D]/70">
                     Đang chuẩn bị sân khấu quà 3D…
                   </div>
                 }
@@ -144,7 +145,7 @@ export function MysteryGifts() {
               </Suspense>
             </WebGLErrorBoundary>
           ) : canUseWebGL && !contextLost ? (
-            <div className="flex h-[360px] w-full items-center justify-center text-xs uppercase tracking-[0.22em] text-[#F6E29D]/70 sm:h-[400px]">
+            <div className="flex h-[clamp(220px,35dvh,350px)] w-full items-center justify-center text-xs uppercase tracking-[0.22em] text-[#F6E29D]/70">
               Đang chuẩn bị sân khấu quà 3D…
             </div>
           ) : (
@@ -189,7 +190,7 @@ export function MysteryGifts() {
       </div>
 
       {/* Revealed Blessing Panel */}
-      <div className="mt-6 min-h-[150px]" role="status" aria-live="polite">
+      <div className="mt-4 min-h-[112px]" role="status" aria-live="polite">
         <AnimatePresence mode="wait">
           {activeGift ? (
             <motion.div

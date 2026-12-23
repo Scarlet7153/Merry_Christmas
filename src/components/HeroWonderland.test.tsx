@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { HeroWonderland } from './HeroWonderland';
@@ -69,11 +69,10 @@ vi.mock('./three/HeroScene3D', () => ({
 }));
 
 describe('HeroWonderland', () => {
-  it('renders required luxury Christmas copy and triggers CTA callback', async () => {
+  it('renders required luxury Christmas copy cleanly without Hero action buttons', async () => {
     const user = userEvent.setup();
-    const onExploreClick = vi.fn();
 
-    render(<HeroWonderland onExploreClick={onExploreClick} />);
+    render(<HeroWonderland />);
     await user.click(screen.getByRole('button', { name: /Signal Scene Ready/i }));
 
     expect(screen.getByRole('heading', { name: /MERRY CHRISTMAS/i })).toBeInTheDocument();
@@ -83,29 +82,25 @@ describe('HeroWonderland', () => {
     expect(
       screen.getByText(/Chúc bạn một mùa Giáng Sinh an lành, ấm áp và tràn ngập hạnh phúc\./i)
     ).toBeInTheDocument();
-
-    const cta = screen.getByRole('button', { name: /OPEN YOUR CHRISTMAS GIFT/i });
-    await user.click(cta);
-    expect(onExploreClick).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: /OPEN YOUR CHRISTMAS GIFT/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Mở quà dưới gốc cây/i })).toBeNull();
   });
 
-  it('opens interactive tree base gifts via 3D click or Hero button and displays gift blessing', async () => {
+  it('opens interactive tree base gifts via 3D click and displays gift blessing', async () => {
     const user = userEvent.setup();
-    render(<HeroWonderland onExploreClick={vi.fn()} />);
+    render(<HeroWonderland />);
     await user.click(screen.getByRole('button', { name: /Signal Scene Ready/i }));
 
-    const openGiftBtn = screen.getByRole('button', { name: /Mở quà dưới gốc cây \(0\/15\)/i });
-    await user.click(openGiftBtn);
-
+    // Clicking a 3D gift box opens it, and closing the crimson letter closes the gift box cleanly
+    await user.click(screen.getByRole('button', { name: /Click 3D Tree Gift/i }));
     expect(screen.getByText(/Quà gốc cây · 1\/15/i)).toBeInTheDocument();
     expect(screen.getByText(/Hộp Nhung Đỏ Hoàng Gia/i)).toBeInTheDocument();
     expect(screen.getByTestId('hero-3d-canvas')).toHaveAttribute('data-opened-count', '1');
 
-    // Closing the crimson letter automatically closes the opened 3D gift box
     await user.click(screen.getByRole('button', { name: /Đóng thông điệp hộp quà/i }));
     expect(screen.getByTestId('hero-3d-canvas')).toHaveAttribute('data-opened-count', '0');
 
-    // Clicking a 3D gift box opens it, and clicking the same box toggles it closed cleanly
+    // Clicking a 3D gift box twice toggles it open and closed cleanly
     await user.click(screen.getByRole('button', { name: /Click 3D Tree Gift/i }));
     expect(screen.getByTestId('hero-3d-canvas')).toHaveAttribute('data-opened-count', '1');
     await user.click(screen.getByRole('button', { name: /Click 3D Tree Gift/i }));
@@ -114,21 +109,23 @@ describe('HeroWonderland', () => {
 
   it('holds Hero text hidden until HeroScene3D signals first frame readiness', async () => {
     const user = userEvent.setup();
-    const onExploreClick = vi.fn();
-    render(<HeroWonderland onExploreClick={onExploreClick} />);
+    render(<HeroWonderland />);
 
     const heading = screen.getByRole('heading', { name: /MERRY CHRISTMAS/i });
     expect(heading).toHaveStyle({ opacity: '0' });
 
     await user.click(screen.getByRole('button', { name: /Signal Scene Ready/i }));
-    const cta = await screen.findByRole('button', { name: /OPEN YOUR CHRISTMAS GIFT/i });
-    await user.click(cta);
-    expect(onExploreClick).toHaveBeenCalledTimes(1);
+    await waitFor(
+      () => {
+        expect(heading).toHaveStyle({ opacity: '1' });
+      },
+      { timeout: 2500 }
+    );
   });
 
   it('swaps cleanly to fallback when WebGL context is lost at runtime', async () => {
     const user = userEvent.setup();
-    render(<HeroWonderland onExploreClick={vi.fn()} />);
+    render(<HeroWonderland />);
 
     expect(await screen.findByTestId('hero-3d-canvas')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Trigger Context Lost/i }));

@@ -14,10 +14,21 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-snap-type: y proximity;
   background-color: var(--color-midnight);
   color: var(--color-snow);
   scrollbar-width: thin;
   scrollbar-color: #d4af37 #140b10;
+}
+
+@media (min-height: 700px) {
+  html {
+    scroll-snap-type: y mandatory;
+  }
+}
+
+:root[data-motion-override='static'] {
+  scroll-behavior: auto;
 }
 
 /* Custom amber scrollbar matching the cozy fireplace aesthetic */
@@ -399,6 +410,93 @@ body {
   animation: candleFlameDance 1.6s ease-in-out infinite;
 }
 
+/* Christmas Fantasy HUD Music Box animations */
+@keyframes hudWaveBar {
+  0%,
+  100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.hud-wave-bar {
+  transform-origin: bottom center;
+  animation: hudWaveBar 0.9s ease-in-out infinite;
+}
+
+@keyframes hudGlowPulse {
+  0%,
+  100% {
+    opacity: 0.72;
+    filter: drop-shadow(0 0 8px rgba(246, 226, 157, 0.36));
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 16px rgba(246, 226, 157, 0.72));
+  }
+}
+
+.hud-glow-pulse {
+  animation: hudGlowPulse 3.2s ease-in-out infinite;
+}
+
+@keyframes hudNoteFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-3deg);
+    opacity: 0.82;
+  }
+  50% {
+    transform: translate3d(0, -4px, 0) rotate(4deg);
+    opacity: 1;
+  }
+}
+
+.hud-note-float {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hudNoteFloat 3.4s ease-in-out infinite;
+}
+
+@keyframes hudBellSway {
+  0%,
+  100% {
+    transform: rotate(-3.5deg);
+  }
+  50% {
+    transform: rotate(3.5deg);
+  }
+}
+
+.hud-bell-sway {
+  transform-box: fill-box;
+  transform-origin: 50% 10%;
+  animation: hudBellSway 4.4s ease-in-out infinite;
+}
+
+@keyframes hudSnowDrift {
+  0% {
+    transform: translate3d(0, -10px, 0) scale(0.75);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.85;
+  }
+  82% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(10px, 240px, 0) scale(1);
+    opacity: 0;
+  }
+}
+
+.hud-snow-flake {
+  animation: hudSnowDrift linear infinite;
+}
+
 :root[data-motion-override='static'] .text-gold-foil,
 :root[data-motion-override='static'] .cta-gold-border::before,
 :root[data-motion-override='static'] .animate-slow-spin,
@@ -414,6 +512,11 @@ body {
 :root[data-motion-override='static'] .animate-cat-breathe,
 :root[data-motion-override='static'] .animate-sleep-z,
 :root[data-motion-override='static'] .animate-steam-curl,
-:root[data-motion-override='static'] .animate-candle-flame {
+:root[data-motion-override='static'] .animate-candle-flame,
+:root[data-motion-override='static'] .hud-wave-bar,
+:root[data-motion-override='static'] .hud-glow-pulse,
+:root[data-motion-override='static'] .hud-note-float,
+:root[data-motion-override='static'] .hud-bell-sway,
+:root[data-motion-override='static'] .hud-snow-flake {
   animation: none !important;
 }

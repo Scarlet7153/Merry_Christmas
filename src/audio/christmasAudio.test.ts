@@ -34,53 +34,107 @@ function createMockAudioContext() {
   };
 }
 
+function createMockMediaElement(src: string) {
+  const el = {
+    src,
+    loop: false,
+    muted: false,
+    volume: 1,
+    currentTime: 0,
+    paused: true,
+    play: vi.fn(async () => {
+      el.paused = false;
+    }),
+    pause: vi.fn(() => {
+      el.paused = true;
+    }),
+    removeAttribute: vi.fn(),
+  };
+  return el;
+}
+
 describe('ChristmasAudioEngine', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('does not autoplay or create AudioContext on construction', () => {
+  it('does not autoplay or create AudioContext or Audio on construction', () => {
     const ctorSpy = vi.fn();
-    const engine = new ChristmasAudioEngine(() => {
-      ctorSpy();
-      return createMockAudioContext() as unknown as AudioContext;
-    });
+    const mediaSpy = vi.fn();
+    const engine = new ChristmasAudioEngine(
+      () => {
+        ctorSpy();
+        return createMockAudioContext() as unknown as AudioContext;
+      },
+      (src) => {
+        mediaSpy(src);
+        return createMockMediaElement(src) as unknown as HTMLAudioElement;
+      }
+    );
 
     expect(engine.getState().isPlaying).toBe(false);
     expect(ctorSpy).not.toHaveBeenCalled();
+    expect(mediaSpy).not.toHaveBeenCalled();
     engine.dispose();
   });
 
-  it('toggles play/pause, stops active music oscillators on pause, and notifies subscribers', async () => {
+  it('plays /audio/JingleBells.mp3 by default, pauses cleanly, and falls back to synth tracks', async () => {
     const mockCtx = createMockAudioContext();
-    const engine = new ChristmasAudioEngine(() => mockCtx as unknown as AudioContext);
+    const createdMedia: ReturnType<typeof createMockMediaElement>[] = [];
+    const engine = new ChristmasAudioEngine(
+      () => mockCtx as unknown as AudioContext,
+      (src) => {
+        const m = createMockMediaElement(src);
+        createdMedia.push(m);
+        return m as unknown as HTMLAudioElement;
+      }
+    );
     const listener = vi.fn();
     const unsub = engine.subscribe(listener);
 
     await engine.play();
     expect(engine.getState().isPlaying).toBe(true);
+    expect(engine.getState().trackId).toBe('jingle-bells');
     expect(listener).toHaveBeenCalled();
+    expect(createdMedia).toHaveLength(1);
+    expect(createdMedia[0].src).toBe('/audio/JingleBells.mp3');
+    expect(createdMedia[0].loop).toBe(true);
+    expect(createdMedia[0].play).toHaveBeenCalledTimes(1);
 
+    engine.pause();
+    expect(engine.getState().isPlaying).toBe(false);
+    expect(createdMedia[0].pause).toHaveBeenCalled();
+
+    // Switching to synth track stops MP3 and drives WebAudio oscillators cleanly
+    await engine.setTrack('silent-night');
+    await engine.play();
     const createdOscs = mockCtx.createOscillator.mock.results.map((r) => r.value);
     expect(createdOscs.length).toBeGreaterThan(0);
 
     engine.pause();
-    expect(engine.getState().isPlaying).toBe(false);
     expect(createdOscs.every((osc) => osc.stop.mock.calls.length >= 2)).toBe(true);
 
     unsub();
     engine.dispose();
   });
 
-  it('clamps volume between 0 and 1 and switches tracks cleanly', async () => {
+  it('clamps volume between 0 and 1, syncs MP3 volume, and switches tracks cleanly', async () => {
     const mockCtx = createMockAudioContext();
-    const engine = new ChristmasAudioEngine(() => mockCtx as unknown as AudioContext);
+    const mockMedia = createMockMediaElement('/audio/JingleBells.mp3');
+    const engine = new ChristmasAudioEngine(
+      () => mockCtx as unknown as AudioContext,
+      () => mockMedia as unknown as HTMLAudioElement
+    );
+
+    await engine.play();
 
     engine.setVolume(2.5);
     expect(engine.getState().volume).toBe(1);
+    expect(mockMedia.volume).toBe(1);
 
     engine.setVolume(-0.4);
     expect(engine.getState().volume).toBe(0);
+    expect(mockMedia.volume).toBe(0);
 
     expect(engine.getState().trackId).toBe('jingle-bells');
 
@@ -103,6 +157,57 @@ describe('ChristmasAudioEngine', () => {
     engine.setSfxEnabled(true);
     engine.playChime('gift');
     expect(mockCtx.createOscillator).toHaveBeenCalled();
+    engine.dispose();
+  });
+
+  it('starts and stops soft firewood crackling safely via setFireCrackle', () => {
+    const mockCtx = createMockAudioContext();
+    const engine = new ChristmasAudioEngine(() => mockCtx as unknown as AudioContext);
+
+    expect(() => engine.setFireCrackle(1, true)).not.toThrow();
+    expect(() => engine.setFireCrackle(0, false)).not.toThrow();
+    engine.dispose();
+  });
+
+  it('never starts WebAudio synth Jingle Bells when AudioContext resumes for hearth/SFX while MP3 is playing', async () => {
+    const stateListeners: Array<() => void> = [];
+    const mockCtx = {
+      ...createMockAudioContext(),
+      state: 'suspended' as AudioContextState,
+      addEventListener: vi.fn((evt: string, fn: () => void) => {
+        if (evt === 'statechange') stateListeners.push(fn);
+      }),
+      resume: vi.fn(async () => {
+        mockCtx.state = 'running';
+        stateListeners.forEach((fn) => fn());
+      }),
+    };
+    const createdMedia: ReturnType<typeof createMockMediaElement>[] = [];
+    const engine = new ChristmasAudioEngine(
+      () => mockCtx as unknown as AudioContext,
+      (src) => {
+        const m = createMockMediaElement(src);
+        createdMedia.push(m);
+        return m as unknown as HTMLAudioElement;
+      }
+    );
+
+    await engine.play();
+    expect(engine.getState().trackId).toBe('jingle-bells');
+    expect(createdMedia).toHaveLength(1);
+    expect(mockCtx.createOscillator).not.toHaveBeenCalled();
+
+    // Scrolling to fireplace / unlocking hearth ambience transitions AudioContext to running
+    engine.setFireCrackle(1, true);
+    await engine.unlockHearthAmbience();
+
+    expect(mockCtx.state).toBe('running');
+    expect(mockCtx.createOscillator).not.toHaveBeenCalled();
+
+    // Deduplicates simultaneous play/unlock calls onto the single MP3 element
+    await Promise.all([engine.play(), engine.unlockAudio()]);
+    expect(createdMedia).toHaveLength(1);
+
     engine.dispose();
   });
 });

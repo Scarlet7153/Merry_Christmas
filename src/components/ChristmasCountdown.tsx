@@ -255,8 +255,9 @@ export function ChristmasCountdown() {
   return (
     <section
       id="countdown"
+      data-fullpage-section="countdown"
       aria-label="Christmas Countdown"
-      className="relative z-30 mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-24"
+      className="relative z-30 mx-auto flex min-h-[100dvh] max-w-6xl snap-start snap-always flex-col justify-center px-5 py-8 sm:px-8 sm:py-10"
     >
       {/* Dazzling Ambient Starlight, Crimson & Gold Radial Backlight */}
       <div
@@ -347,7 +348,7 @@ export function ChristmasCountdown() {
         </div>
       ) : (
         /* Grand Illuminated Holiday Timepiece Pavilion */
-        <div className="relative mx-auto mt-11 max-w-4xl rounded-[30px] border border-[#D4AF37]/55 bg-[linear-gradient(170deg,rgba(15,35,66,0.92)_0%,rgba(6,16,32,0.96)_100%)] p-5 shadow-[0_26px_70px_rgba(2,8,18,0.86),0_0_48px_rgba(212,175,55,0.16)] sm:p-8">
+        <div className="relative mx-auto mt-7 w-full max-w-4xl rounded-[30px] border border-[#D4AF37]/55 bg-[linear-gradient(170deg,rgba(15,35,66,0.92)_0%,rgba(6,16,32,0.96)_100%)] p-5 shadow-[0_26px_70px_rgba(2,8,18,0.86),0_0_48px_rgba(212,175,55,0.16)] sm:mt-8 sm:p-7">
           {/* Outer Pavilion Hairline Gold Trim */}
           <div
             aria-hidden="true"

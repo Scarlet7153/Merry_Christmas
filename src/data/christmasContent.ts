@@ -148,12 +148,15 @@ export const MYSTERY_GIFTS: MysteryGiftData[] = [
   },
 ];
 
+const BASE_PREFIX = (import.meta.env.BASE_URL ?? '/').replace(/\/?$/, '/');
+
 export const MUSIC_TRACKS: MusicTrackData[] = [
   {
     id: 'jingle-bells',
-    title: 'Jingle Bells (Music Box)',
+    title: 'Jingle Bells',
     composer: 'James Lord Pierpont',
     tempoBpm: 126,
+    audioUrl: `${BASE_PREFIX}audio/JingleBells.mp3`,
   },
   {
     id: 'silent-night',

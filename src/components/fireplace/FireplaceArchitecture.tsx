@@ -92,31 +92,42 @@ export function FireplaceRoomBackdrop({
       data-fireplace-backdrop="true"
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 select-none overflow-hidden"
+      style={{
+        maskImage: 'linear-gradient(to bottom, transparent 0%, black 8%, black 90%, transparent 100%)',
+        WebkitMaskImage:
+          'linear-gradient(to bottom, transparent 0%, black 8%, black 90%, transparent 100%)',
+      }}
     >
-      {/* Room Espresso-Plum Wall Gradient feathered into site midnight backdrop */}
+      {/* Horizontal Edge Feathering so Window, Wall & Carpet Dissolve Naturally Into Night Scene */}
       <div
-        className="absolute inset-0"
+        className="relative h-full w-full"
         style={{
-          background:
-            'linear-gradient(180deg, #140b10 0%, #241318 48%, #1d0e14 82%, #140b10 100%)',
           maskImage:
-            'linear-gradient(to bottom, transparent 0%, black 7%, black 94%, transparent 100%)',
+            'linear-gradient(to right, transparent 0%, black 3.5%, black 96.5%, transparent 100%)',
           WebkitMaskImage:
-            'linear-gradient(to bottom, transparent 0%, black 7%, black 94%, transparent 100%)',
+            'linear-gradient(to right, transparent 0%, black 3.5%, black 96.5%, transparent 100%)',
         }}
-      />
+      >
+        {/* Soft Radial Cabin Hearth Wall Wash Merging Organically Into Night Backdrop */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(ellipse 68% 64% at 50% 54%, rgba(36, 19, 24, 0.92) 0%, rgba(20, 11, 16, 0.72) 55%, rgba(12, 8, 16, 0.25) 80%, transparent 100%)',
+          }}
+        />
 
-      {/* Ambient Firelight Glow Wall & Floor Wash */}
-      <div
-        className="absolute inset-0 transition-opacity duration-300"
-        style={{
-          opacity: warmOpacity,
-          background:
-            'radial-gradient(ellipse 52% 48% at 50% 66%, rgba(255, 126, 48, 0.42) 0%, rgba(196, 62, 22, 0.18) 46%, transparent 78%)',
-        }}
-      />
+        {/* Ambient Firelight Glow Wall & Floor Wash */}
+        <div
+          className="absolute inset-0 transition-opacity duration-300"
+          style={{
+            opacity: warmOpacity,
+            background:
+              'radial-gradient(ellipse 56% 52% at 50% 62%, rgba(255, 126, 48, 0.38) 0%, rgba(196, 62, 22, 0.16) 48%, transparent 80%)',
+          }}
+        />
 
-      {/* Full Room SVG Architecture */}
+        {/* Full Room SVG Architecture */}
       <svg
         viewBox="0 0 1200 760"
         preserveAspectRatio="xMidYMid slice"
@@ -851,6 +862,7 @@ export function FireplaceRoomBackdrop({
           </g>
         </g>
       </svg>
+      </div>
 
       {/* Handwritten Neon LED Sign Above the Fireplace Mantel */}
       <div className="pointer-events-none absolute inset-x-0 top-[4%] z-20 flex flex-col items-center px-4 text-center sm:top-[6%]">

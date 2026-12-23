@@ -118,34 +118,6 @@ const SCORES: Record<string, ScoreNote[]> = {
     { freq: N.Fs4, beats: 1 },
     { freq: N.G4, beats: 3, bassFreq: N.G3 },
   ],
-  'jingle-bells': [
-    { freq: N.E5, beats: 1, bassFreq: N.C3 },
-    { freq: N.E5, beats: 1 },
-    { freq: N.E5, beats: 2 },
-    { freq: N.E5, beats: 1, bassFreq: N.G3 },
-    { freq: N.E5, beats: 1 },
-    { freq: N.E5, beats: 2 },
-    { freq: N.E5, beats: 1, bassFreq: N.C3 },
-    { freq: N.G5, beats: 1 },
-    { freq: N.C5, beats: 1.5 },
-    { freq: N.D5, beats: 0.5 },
-    { freq: N.E5, beats: 4, bassFreq: N.E3 },
-    { freq: N.F5, beats: 1, bassFreq: N.F3 },
-    { freq: N.F5, beats: 1 },
-    { freq: N.F5, beats: 1.5 },
-    { freq: N.F5, beats: 0.5 },
-    { freq: N.F5, beats: 1, bassFreq: N.C3 },
-    { freq: N.E5, beats: 1 },
-    { freq: N.E5, beats: 1 },
-    { freq: N.E5, beats: 0.5 },
-    { freq: N.E5, beats: 0.5 },
-    { freq: N.E5, beats: 1, bassFreq: N.G3 },
-    { freq: N.D5, beats: 1 },
-    { freq: N.D5, beats: 1 },
-    { freq: N.E5, beats: 1 },
-    { freq: N.D5, beats: 2, bassFreq: N.D3 },
-    { freq: N.G5, beats: 2, bassFreq: N.G3 },
-  ],
 };
 
 function defaultContextFactory(): AudioContext | null {
@@ -157,13 +129,26 @@ function defaultContextFactory(): AudioContext | null {
   return new AudioCtx();
 }
 
+function defaultMediaFactory(src: string): HTMLAudioElement | null {
+  if (typeof window === 'undefined' || typeof Audio === 'undefined') return null;
+  const audio = new Audio(src);
+  audio.loop = true;
+  audio.preload = 'auto';
+  return audio;
+}
+
 /**
- * Polyphonic Web Audio synthesizer for holiday celesta & bell chimes.
- * Never instantiates AudioContext prior to explicit user interaction.
+ * Polyphonic Web Audio synthesizer & MP3 soundtrack player for holiday music and bell chimes.
+ * Never instantiates AudioContext or HTMLAudioElement prior to explicit user/playback request.
  */
 export class ChristmasAudioEngine {
   private ctxFactory: () => AudioContext | null;
+  private mediaFactory: (src: string) => HTMLAudioElement | null;
   private ctx: AudioContext | null = null;
+  private mediaEl: HTMLAudioElement | null = null;
+  private mediaSrc = '';
+  private mediaPendingUnlock = false;
+  private mediaPlayPromise: Promise<boolean> | null = null;
   private masterGain: GainNode | null = null;
   private musicBus: GainNode | null = null;
   private activeMusicOscs = new Set<OscillatorNode>();
@@ -180,11 +165,102 @@ export class ChristmasAudioEngine {
   private fireCrackleEnabled = false;
   private fireCrackleIntensity = 1;
   private noiseBuffer: AudioBuffer | null = null;
+  private warmFireBuffer: AudioBuffer | null = null;
+  private crackleBedSource: AudioBufferSourceNode | null = null;
+  private crackleBedGain: GainNode | null = null;
   private noteIndex = 0;
   private nextNoteTime = 0;
 
-  constructor(ctxFactory: () => AudioContext | null = defaultContextFactory) {
+  constructor(
+    ctxFactory: () => AudioContext | null = defaultContextFactory,
+    mediaFactory: (src: string) => HTMLAudioElement | null = defaultMediaFactory
+  ) {
     this.ctxFactory = ctxFactory;
+    this.mediaFactory = mediaFactory;
+  }
+
+  private getCurrentTrack() {
+    return MUSIC_TRACKS.find((t) => t.id === this.state.trackId) ?? MUSIC_TRACKS[0];
+  }
+
+  private syncMediaVolume(): void {
+    if (!this.mediaEl) return;
+    this.mediaEl.muted = this.state.muted;
+    this.mediaEl.volume = this.state.muted ? 0 : this.state.volume;
+  }
+
+  private ensureMediaElement(url: string): HTMLAudioElement | null {
+    if (this.mediaEl && this.mediaSrc === url) {
+      this.syncMediaVolume();
+      return this.mediaEl;
+    }
+    this.releaseMediaElement();
+    const audio = this.mediaFactory(url);
+    if (!audio) return null;
+    audio.loop = true;
+    this.mediaEl = audio;
+    this.mediaSrc = url;
+    this.syncMediaVolume();
+    return this.mediaEl;
+  }
+
+  private releaseMediaElement(): void {
+    const media = this.mediaEl;
+    this.mediaEl = null;
+    this.mediaSrc = '';
+    this.mediaPendingUnlock = false;
+    this.mediaPlayPromise = null;
+    if (!media) return;
+    try {
+      media.pause();
+      media.removeAttribute('src');
+    } catch {
+      // Ignore cleanup errors in headless/mock environments
+    }
+  }
+
+  private async startMediaPlayback(url: string): Promise<boolean> {
+    if (this.mediaPlayPromise && this.mediaSrc === url) {
+      return this.mediaPlayPromise;
+    }
+    const media = this.ensureMediaElement(url);
+    if (!media) return false;
+    this.syncMediaVolume();
+
+    const runPlay = async (): Promise<boolean> => {
+      try {
+        const result = media.play();
+        if (result && typeof result.then === 'function') {
+          await result;
+        }
+        // If playback was paused or switched while play() resolved, pause immediately so
+        // stale audio never leaks alongside another track.
+        if (!this.state.isPlaying || this.mediaEl !== media) {
+          try {
+            media.pause();
+          } catch {
+            // Ignore pause errors on mock elements
+          }
+          return false;
+        }
+        this.mediaPendingUnlock = false;
+        return true;
+      } catch {
+        // Browser autoplay blocked prior to user activation: keep pending so first gesture unlocks
+        if (this.mediaEl === media && this.state.isPlaying) {
+          this.mediaPendingUnlock = true;
+        }
+        return false;
+      } finally {
+        if (this.mediaPlayPromise === pending) {
+          this.mediaPlayPromise = null;
+        }
+      }
+    };
+
+    const pending = runPlay();
+    this.mediaPlayPromise = pending;
+    return pending;
   }
 
   getState(): AudioState {
@@ -274,21 +350,58 @@ export class ChristmasAudioEngine {
     };
   }
 
+  private stopSynthPlayback(): void {
+    if (this.timerId !== null) {
+      window.clearInterval(this.timerId);
+      this.timerId = null;
+    }
+    this.stopActiveMusicNodes();
+  }
+
   private attachStateChangeHook(ctx: AudioContext): void {
     if (this.hookedContexts.has(ctx)) return;
     this.hookedContexts.add(ctx);
     if (typeof ctx.addEventListener === 'function') {
       ctx.addEventListener('statechange', () => {
-        if (ctx.state === 'running' && this.state.isPlaying) {
-          this.ensureMusicBus();
-          this.nextNoteTime = Math.max(ctx.currentTime + 0.04, this.nextNoteTime);
-          this.scheduleLoop();
+        if (ctx.state === 'running') {
+          if (this.state.isPlaying && !this.getCurrentTrack().audioUrl) {
+            this.ensureMusicBus();
+            this.nextNoteTime = Math.max(ctx.currentTime + 0.04, this.nextNoteTime);
+            this.scheduleLoop();
+          }
+          if (this.fireCrackleEnabled && !this.state.muted && this.state.sfxEnabled) {
+            this.startCrackleBed(ctx);
+            this.startCrackleLoop();
+          }
         }
       });
     }
   }
 
   async play(): Promise<void> {
+    const track = this.getCurrentTrack();
+    if (track.audioUrl) {
+      this.stopSynthPlayback();
+      const wasPlaying = this.state.isPlaying;
+      this.state.isPlaying = true;
+      if (!wasPlaying) {
+        this.emit();
+      }
+      if (this.mediaEl?.paused || this.mediaPendingUnlock || this.mediaSrc !== track.audioUrl) {
+        await this.startMediaPlayback(track.audioUrl);
+      }
+      return;
+    }
+
+    if (this.mediaEl) {
+      try {
+        this.mediaEl.pause();
+      } catch {
+        // Ignore pause errors on mock elements
+      }
+    }
+    this.mediaPendingUnlock = false;
+
     const ctx = this.ensureContext();
     if (!ctx) return;
     this.attachStateChangeHook(ctx);
@@ -316,6 +429,19 @@ export class ChristmasAudioEngine {
 
   async unlockAudio(): Promise<boolean> {
     if (!this.state.isPlaying) return true;
+    const track = this.getCurrentTrack();
+    if (track.audioUrl) {
+      const media = this.ensureMediaElement(track.audioUrl);
+      let mediaUnlocked = true;
+      if (media && (media.paused || this.mediaPendingUnlock)) {
+        mediaUnlocked = await this.startMediaPlayback(track.audioUrl);
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        void this.ctx.resume().catch(() => {});
+      }
+      return mediaUnlocked;
+    }
+
     const ctx = this.ensureContext();
     if (!ctx) return true;
     this.attachStateChangeHook(ctx);
@@ -334,19 +460,34 @@ export class ChristmasAudioEngine {
       this.nextNoteTime = Math.max(ctx.currentTime + 0.04, this.nextNoteTime);
       this.scheduleLoop();
     }
+    if (isRunning && this.fireCrackleEnabled && !this.state.muted && this.state.sfxEnabled) {
+      this.startCrackleBed(ctx);
+      this.startCrackleLoop();
+    }
     return isRunning;
   }
 
   pause(): void {
-    if (!this.state.isPlaying && this.timerId === null && this.activeMusicOscs.size === 0) {
+    const mediaWasActive =
+      this.mediaEl !== null && (!this.mediaEl.paused || this.mediaPendingUnlock);
+    if (
+      !this.state.isPlaying &&
+      this.timerId === null &&
+      this.activeMusicOscs.size === 0 &&
+      !mediaWasActive
+    ) {
       return;
     }
     this.state.isPlaying = false;
-    if (this.timerId !== null) {
-      window.clearInterval(this.timerId);
-      this.timerId = null;
+    this.mediaPendingUnlock = false;
+    if (this.mediaEl) {
+      try {
+        this.mediaEl.pause();
+      } catch {
+        // Ignore pause errors on mock elements
+      }
     }
-    this.stopActiveMusicNodes();
+    this.stopSynthPlayback();
     this.emit();
   }
 
@@ -361,6 +502,7 @@ export class ChristmasAudioEngine {
   setVolume(value: number): void {
     const clamped = Math.min(1, Math.max(0, Number.isFinite(value) ? value : 0.5));
     this.state.volume = clamped;
+    this.syncMediaVolume();
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setValueAtTime(
         this.state.muted ? 0 : clamped,
@@ -372,6 +514,7 @@ export class ChristmasAudioEngine {
 
   setMuted(muted: boolean): void {
     this.state.muted = muted;
+    this.syncMediaVolume();
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setValueAtTime(
         muted ? 0 : this.state.volume,
@@ -379,8 +522,12 @@ export class ChristmasAudioEngine {
       );
     }
     if (muted) {
+      this.stopCrackleBed();
       this.stopCrackleLoop();
     } else if (this.fireCrackleEnabled) {
+      if (this.ctx && this.ctx.state === 'running') {
+        this.startCrackleBed(this.ctx);
+      }
       this.startCrackleLoop();
     }
     this.emit();
@@ -389,23 +536,154 @@ export class ChristmasAudioEngine {
   setSfxEnabled(enabled: boolean): void {
     this.state.sfxEnabled = enabled;
     if (!enabled) {
+      this.stopCrackleBed();
       this.stopCrackleLoop();
     } else if (this.fireCrackleEnabled && !this.state.muted) {
+      if (this.ctx && this.ctx.state === 'running') {
+        this.startCrackleBed(this.ctx);
+      }
       this.startCrackleLoop();
     }
     this.emit();
   }
 
   /**
-   * Controls procedural cozy hearth crackling ambient bursts synchronized with fire intensity.
+   * Controls gentle cozy firewood burning ambiance & crackling pops when hearth is in view.
    */
   setFireCrackle(intensity: number, enabled: boolean): void {
     this.fireCrackleIntensity = Math.min(1.8, Math.max(0.1, intensity));
     this.fireCrackleEnabled = enabled;
     if (!enabled || this.state.muted || !this.state.sfxEnabled) {
+      this.stopCrackleBed();
       this.stopCrackleLoop();
-    } else {
+      return;
+    }
+
+    const ctx = this.ensureContext();
+    if (ctx) {
+      this.attachStateChangeHook(ctx);
+      if (ctx.state === 'suspended') {
+        void ctx.resume().catch(() => {});
+      }
+      if (ctx.state === 'running') {
+        this.startCrackleBed(ctx);
+      }
+    }
+    this.startCrackleLoop();
+  }
+
+  /**
+   * Safely resumes suspended AudioContext on user gesture when hearth crackling is active.
+   */
+  async unlockHearthAmbience(): Promise<boolean> {
+    if (!this.fireCrackleEnabled || this.state.muted || !this.state.sfxEnabled) return false;
+    const ctx = this.ensureContext();
+    if (!ctx) return false;
+    this.attachStateChangeHook(ctx);
+    if (ctx.state === 'suspended') {
+      try {
+        await ctx.resume();
+      } catch {
+        return false;
+      }
+    }
+    const isRunning = ctx.state === 'running';
+    if (isRunning) {
+      this.startCrackleBed(ctx);
       this.startCrackleLoop();
+    }
+    return isRunning;
+  }
+
+  private getOrCreateWarmFireBuffer(ctx: AudioContext): AudioBuffer | null {
+    if (
+      typeof ctx.createBuffer !== 'function' ||
+      typeof ctx.createBufferSource !== 'function'
+    ) {
+      return null;
+    }
+    if (!this.warmFireBuffer) {
+      const sampleRate = ctx.sampleRate || 44100;
+      const length = Math.floor(sampleRate * 1.8);
+      const buffer = ctx.createBuffer(1, length, sampleRate);
+      const data = buffer.getChannelData(0);
+      // Integrated warm brown-noise envelope for soft steady wood flame rumble
+      let last = 0;
+      for (let i = 0; i < length; i += 1) {
+        const white = Math.random() * 2 - 1;
+        last = (last + 0.03 * white) / 1.03;
+        data[i] = Math.max(-1, Math.min(1, last * 2.6));
+      }
+      this.warmFireBuffer = buffer;
+    }
+    return this.warmFireBuffer;
+  }
+
+  private startCrackleBed(ctx: AudioContext): void {
+    if (
+      this.crackleBedSource ||
+      !this.masterGain ||
+      typeof ctx.createBufferSource !== 'function' ||
+      typeof ctx.createBiquadFilter !== 'function'
+    ) {
+      if (this.crackleBedGain && this.ctx) {
+        try {
+          const target = Math.min(0.032, 0.018 * this.fireCrackleIntensity);
+          this.crackleBedGain.gain.linearRampToValueAtTime(target, this.ctx.currentTime + 0.35);
+        } catch {
+          // Ignore ramp errors on minimal contexts
+        }
+      }
+      return;
+    }
+    const buffer = this.getOrCreateWarmFireBuffer(ctx);
+    if (!buffer) return;
+    try {
+      const now = ctx.currentTime;
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.loop = true;
+
+      const lowpass = ctx.createBiquadFilter();
+      lowpass.type = 'lowpass';
+      lowpass.frequency.setValueAtTime(360, now);
+
+      const bedGain = ctx.createGain();
+      const target = Math.min(0.032, 0.018 * this.fireCrackleIntensity);
+      bedGain.gain.setValueAtTime(0.0001, now);
+      bedGain.gain.linearRampToValueAtTime(target, now + 0.55);
+
+      src.connect(lowpass);
+      lowpass.connect(bedGain);
+      bedGain.connect(this.masterGain);
+      src.start(now);
+
+      this.crackleBedSource = src;
+      this.crackleBedGain = bedGain;
+    } catch {
+      this.crackleBedSource = null;
+      this.crackleBedGain = null;
+    }
+  }
+
+  private stopCrackleBed(): void {
+    const src = this.crackleBedSource;
+    const gain = this.crackleBedGain;
+    this.crackleBedSource = null;
+    this.crackleBedGain = null;
+    if (!src) return;
+    try {
+      const now = this.ctx?.currentTime ?? 0;
+      if (gain && this.ctx) {
+        gain.gain.setValueAtTime(gain.gain.value || 0.01, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
+        src.stop(now + 0.28);
+      } else {
+        src.stop();
+      }
+      src.disconnect();
+    } catch {
+      // Ignore stop/disconnect on ended source
     }
   }
 
@@ -442,8 +720,11 @@ export class ChristmasAudioEngine {
       ) {
         return;
       }
-      // Probability scales organically with fire intensity
-      if (Math.random() > Math.min(0.85, 0.25 + this.fireCrackleIntensity * 0.35)) {
+      if (!this.crackleBedSource) {
+        this.startCrackleBed(this.ctx);
+      }
+      // Subtle probability & soft gentle crackle pops ("lép bép be bé")
+      if (Math.random() > Math.min(0.82, 0.28 + this.fireCrackleIntensity * 0.32)) {
         return;
       }
       const buffer = this.getOrCreateNoiseBuffer(this.ctx);
@@ -454,14 +735,14 @@ export class ChristmasAudioEngine {
         src.buffer = buffer;
         const filter = this.ctx.createBiquadFilter();
         filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(1100 + Math.random() * 2600, now);
-        filter.Q.setValueAtTime(3.2, now);
+        filter.frequency.setValueAtTime(900 + Math.random() * 1900, now);
+        filter.Q.setValueAtTime(3.6, now);
 
         const gain = this.ctx.createGain();
-        const peak = (0.015 + Math.random() * 0.032) * Math.min(1.4, this.fireCrackleIntensity);
-        const dur = 0.025 + Math.random() * 0.045;
+        const peak = (0.008 + Math.random() * 0.016) * Math.min(1.25, this.fireCrackleIntensity);
+        const dur = 0.018 + Math.random() * 0.032;
         gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(Math.max(0.001, peak), now + 0.004);
+        gain.gain.exponentialRampToValueAtTime(Math.max(0.0008, peak), now + 0.003);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
 
         src.connect(filter);
@@ -472,7 +753,7 @@ export class ChristmasAudioEngine {
       } catch {
         // Ignore audio scheduling errors in restricted contexts
       }
-    }, 240);
+    }, 190);
   }
 
   private stopCrackleLoop(): void {
@@ -514,6 +795,13 @@ export class ChristmasAudioEngine {
 
     const wasPlaying = this.state.isPlaying;
     this.pause();
+    if (this.mediaEl) {
+      try {
+        this.mediaEl.currentTime = 0;
+      } catch {
+        // Ignore seek errors on unready media elements
+      }
+    }
     this.state.trackId = trackId;
     this.noteIndex = 0;
     this.emit();
@@ -556,13 +844,23 @@ export class ChristmasAudioEngine {
   private scheduleLoop(): void {
     if (this.timerId !== null) {
       window.clearInterval(this.timerId);
+      this.timerId = null;
+    }
+
+    const currentTrack = this.getCurrentTrack();
+    if (currentTrack.audioUrl || !SCORES[currentTrack.id]) {
+      this.stopSynthPlayback();
+      return;
     }
 
     const tick = () => {
       if (!this.state.isPlaying || !this.ctx) return;
-      const track =
-        MUSIC_TRACKS.find((t) => t.id === this.state.trackId) ?? MUSIC_TRACKS[0];
-      const score = SCORES[track.id] ?? SCORES['silent-night'];
+      const track = this.getCurrentTrack();
+      if (track.audioUrl || !SCORES[track.id]) {
+        this.stopSynthPlayback();
+        return;
+      }
+      const score = SCORES[track.id];
       const secPerBeat = 60 / track.tempoBpm;
 
       if (this.nextNoteTime < this.ctx.currentTime - 0.15) {
@@ -671,8 +969,10 @@ export class ChristmasAudioEngine {
   }
 
   dispose(): void {
+    this.stopCrackleBed();
     this.stopCrackleLoop();
     this.pause();
+    this.releaseMediaElement();
     if (this.ctx) {
       void this.ctx.close().catch(() => {});
       this.ctx = null;

@@ -439,8 +439,9 @@ export function ChristmasFinale() {
     <footer
       ref={footerRef}
       id="finale"
+      data-fullpage-section="finale"
       aria-label="Christmas Finale"
-      className="relative z-30 overflow-hidden bg-[linear-gradient(180deg,#050E1C_0%,#050E1C_45%,#16131E_82%,#2A1F18_100%)] pt-24 pb-28 sm:pt-32 sm:pb-32"
+      className="relative z-30 flex min-h-[100dvh] snap-start snap-always flex-col justify-center overflow-hidden bg-[linear-gradient(180deg,#050E1C_0%,#050E1C_45%,#16131E_82%,#2A1F18_100%)] py-16"
     >
       {/* Golden Horizon Sunrise Aura */}
       <div

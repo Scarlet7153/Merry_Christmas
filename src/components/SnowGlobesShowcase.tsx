@@ -84,8 +84,9 @@ export function SnowGlobesShowcase() {
     <section
       ref={sectionRef}
       id="snow-globes"
+      data-fullpage-section="snow-globes"
       aria-label="Enchanted 360 Crystal Snow Globe"
-      className="relative z-30 mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-28"
+      className="relative z-30 mx-auto flex min-h-[100dvh] max-w-6xl snap-start snap-always flex-col justify-center px-5 py-6 sm:px-8 sm:py-8"
     >
       <div className="mx-auto max-w-3xl text-center">
         <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D4AF37]">
@@ -104,8 +105,8 @@ export function SnowGlobesShowcase() {
       </div>
 
       {/* Unified 360° 3D Crystal Snow Globe Seamlessly Integrated Into Night Backdrop */}
-      <div className="relative mt-6">
-        <div className="relative h-[540px] w-full sm:h-[680px]">
+      <div className="relative mt-3 sm:mt-4">
+        <div className="relative h-[min(56dvh,460px)] w-full sm:h-[min(64dvh,550px)]">
           {canUseWebGL && !contextLost && shouldMountWebGL ? (
             <WebGLErrorBoundary fallback={fallback}>
               <Suspense

@@ -43,6 +43,7 @@ export interface MusicTrackData {
   title: string;
   composer: string;
   tempoBpm: number;
+  audioUrl?: string;
 }
 
 export type SnowGlobeSceneType = 'village' | 'castle' | 'cathedral';

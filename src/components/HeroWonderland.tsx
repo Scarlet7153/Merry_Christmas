@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ChevronDown, Gift, Sparkles } from 'lucide-react';
+import { ChevronDown, Sparkles } from 'lucide-react';
 import { christmasAudio } from '../audio/christmasAudio';
 import { HERO_COPY } from '../data/christmasContent';
 import { useInViewport } from '../hooks/useInViewport';
@@ -14,15 +14,11 @@ import {
 } from './three/HeroBaseGifts';
 import { HeroScene3D } from './three/HeroScene3D';
 
-interface HeroWonderlandProps {
-  onExploreClick: () => void;
-}
-
 /**
- * Full-viewport 3D Christmas Wonderland Hero with cinematic typography reveal,
- * mouse-driven 3D camera parallax, and luminous traveling-gold CTA button.
+ * Full-viewport 3D Christmas Wonderland Hero with cinematic typography reveal
+ * and mouse-driven 3D camera parallax + interactive 3D tree-base gift letters.
  */
-export function HeroWonderland({ onExploreClick }: HeroWonderlandProps) {
+export function HeroWonderland() {
   const sectionRef = useRef<HTMLElement | null>(null);
   const inView = useInViewport(sectionRef, '120px', true);
   const { reducedMotion, isStatic } = useMotionControl();
@@ -35,7 +31,6 @@ export function HeroWonderland({ onExploreClick }: HeroWonderlandProps) {
   openedGiftIdsRef.current = openedGiftIds;
   const selectedGiftIdRef = useRef<string | null>(null);
   selectedGiftIdRef.current = selectedGiftId;
-  const nextGiftIndexRef = useRef(0);
 
   const textReady = sceneReady || contextLost || !canUseWebGL || reducedMotion;
 
@@ -77,20 +72,13 @@ export function HeroWonderland({ onExploreClick }: HeroWonderlandProps) {
     setSelectedGiftId(null);
   }, []);
 
-  const handleOpenNextTreeGift = () => {
-    const gift = ALL_HERO_TREE_GIFTS[nextGiftIndexRef.current % ALL_HERO_TREE_GIFTS.length];
-    nextGiftIndexRef.current = (nextGiftIndexRef.current + 1) % ALL_HERO_TREE_GIFTS.length;
-    christmasAudio.playChime('gift');
-    setOpenedGiftIds([gift.id]);
-    setSelectedGiftId(gift.id);
-  };
-
   return (
     <section
       ref={sectionRef}
       id="hero"
+      data-fullpage-section="hero"
       aria-label="Magical Christmas Entrance"
-      className="relative flex min-h-screen min-h-[100dvh] w-full flex-col justify-end overflow-hidden bg-[#040A18] bg-[radial-gradient(ellipse_at_68%_45%,rgba(16,42,78,0.52),rgba(4,10,24,1)_72%)]"
+      className="relative flex min-h-screen min-h-[100dvh] w-full snap-start snap-always flex-col justify-end overflow-hidden bg-[#040A18] bg-[radial-gradient(ellipse_at_68%_45%,rgba(16,42,78,0.52),rgba(4,10,24,1)_72%)]"
     >
       {/* 3D Winter Wonderland Canvas Layer */}
       <div className="absolute inset-0 z-0 h-full w-full">
@@ -186,40 +174,13 @@ export function HeroWonderland({ onExploreClick }: HeroWonderlandProps) {
             {HERO_COPY.vietnameseLine}
           </motion.p>
 
-          {/* Luminous Traveling-Border CTA & Tree Base Gift Interaction Trigger */}
+          {/* Subtle Scroll Hint */}
           <motion.div
             initial={reducedMotion ? false : { opacity: 0, y: 16 }}
             animate={textReady ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
             transition={{ duration: 0.8, delay: textReady ? 0.66 : 0, ease: [0.16, 1, 0.3, 1] }}
-            className={`mt-6 flex flex-col items-center gap-3.5 lg:items-start ${
-              textReady ? 'pointer-events-auto' : 'pointer-events-none'
-            }`}
+            className="pointer-events-none mt-6 flex flex-col items-center lg:items-start"
           >
-            <div className="flex flex-wrap items-center justify-center gap-2.5 lg:justify-start">
-              <button
-                type="button"
-                onClick={onExploreClick}
-                className="cta-gold-border group inline-flex items-center gap-2.5 rounded-full px-6 py-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#FFFDF7] shadow-gold transition-all duration-300 hover:scale-[1.02] hover:shadow-gold-strong active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6E29D] sm:px-7 sm:py-3.5 sm:text-xs"
-              >
-                <Gift
-                  className="h-4 w-4 text-[#F6E29D] transition-transform duration-300 group-hover:-rotate-12 group-hover:scale-110"
-                  strokeWidth={1.5}
-                />
-                <span>{HERO_COPY.ctaLabel}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleOpenNextTreeGift}
-                className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/55 bg-[#071426]/90 px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#F6E29D] shadow-[0_10px_24px_rgba(2,8,18,0.65)] transition-all duration-300 hover:scale-[1.02] hover:border-[#D4AF37] hover:bg-[#0D213B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6E29D] sm:px-5 sm:py-3.5 sm:text-xs"
-              >
-                <Sparkles className="h-3.5 w-3.5 text-[#D4AF37]" strokeWidth={1.6} />
-                <span>
-                  Mở quà dưới gốc cây ({openedGiftIds.length}/{ALL_HERO_TREE_GIFTS.length})
-                </span>
-              </button>
-            </div>
-
             <span className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.22em] text-[#FFFDF7]/60 sm:text-[11px]">
               <span>Cuộn xuống để khám phá phép màu</span>
               <ChevronDown

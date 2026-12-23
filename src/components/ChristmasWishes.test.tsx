@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { christmasAudio } from '../audio/christmasAudio';
 import { ChristmasWishes } from './ChristmasWishes';
 import {
   DEFAULT_HEARTH_SETTINGS,
@@ -9,8 +10,13 @@ import {
 import { exportFireplacePostcardPng } from './fireplace/exportFireplaceCard';
 
 describe('ChristmasWishes ("Bên Lò Sưởi Ấm")', () => {
-  it('renders cozy fireplace architecture, neon script sign, 30 LED bulbs, 4 stockings, and bottom dock', async () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('renders frameless fireplace scene with locked default settings, triggers crackle on view, and removes editable controls', async () => {
     const user = userEvent.setup();
+    const crackleSpy = vi.spyOn(christmasAudio, 'setFireCrackle');
     const { container } = render(<ChristmasWishes />);
 
     expect(
@@ -23,11 +29,17 @@ describe('ChristmasWishes ("Bên Lò Sưởi Ấm")', () => {
     ).toBeInTheDocument();
 
     expect(container.querySelector('[data-fireplace-backdrop="true"]')).not.toBeNull();
-    expect(container.querySelector('[data-hearth-dock="true"]')).not.toBeNull();
+    expect(container.querySelector('[data-hearth-dock="true"]')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Đuổi màu' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Lưu thiệp PNG/i })).toBeNull();
+
     expect(container.querySelector('[data-neon-sign="true"]')).toHaveTextContent(
       'Giáng Sinh An Lành'
     );
     expect(container.querySelectorAll('[data-led-bulb="true"]')).toHaveLength(30);
+
+    // IntersectionObserver mock in setup fires intersecting=true -> starts firewood crackling
+    expect(crackleSpy).toHaveBeenCalledWith(DEFAULT_HEARTH_SETTINGS.fireIntensity, true);
 
     const stockings = screen.getAllByRole('button', { name: /Mở thiệp/i });
     expect(stockings).toHaveLength(4);
@@ -49,7 +61,7 @@ describe('ChristmasWishes ("Bên Lò Sưởi Ấm")', () => {
     expect(copyBtn.tabIndex).toBe(0);
   });
 
-  it('copies wish text, navigates Prev/Next, celebrates on 4/4 opened letters, and responds to dock controls', async () => {
+  it('copies wish text, navigates Prev/Next, celebrates on 4/4 opened letters, and closes cleanly', async () => {
     const user = userEvent.setup();
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', {
@@ -67,7 +79,7 @@ describe('ChristmasWishes ("Bên Lò Sưởi Ấm")', () => {
     expect(writeText).toHaveBeenCalledTimes(1);
     expect(await screen.findByText(/Đã sao chép/i)).toBeInTheDocument();
 
-    // Navigate through all remaining 3 letters via Next button -> triggers 4/4 rainbow celebration
+    // Navigate through all remaining 3 letters via Next button -> triggers 4/4 celebration
     const nextBtn = screen.getByRole('button', { name: /Thư sau/i });
     await user.click(nextBtn);
     await user.click(nextBtn);
@@ -77,11 +89,10 @@ describe('ChristmasWishes ("Bên Lò Sưởi Ấm")', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/Bốn lá thư Giáng Sinh đã mở trọn vẹn/i);
     expect(container.querySelectorAll('[data-stocking-opened-badge="true"]')).toHaveLength(4);
 
-    // Close modal cleanly and verify dock controls update LED mode
+    // Close modal cleanly via close button
     await user.click(screen.getByRole('button', { name: /Đóng bức thư/i }));
-    const chaseBtn = screen.getByRole('button', { name: 'Đuổi màu' });
-    fireEvent.click(chaseBtn);
-    expect(chaseBtn).toHaveAttribute('aria-pressed', 'true');
+    const overlay = screen.getByRole('dialog', { hidden: true }).parentElement;
+    expect(overlay?.className).toContain('pointer-events-none');
   });
 
   it('computes 5 LED modes accurately and safely handles PNG export invocation', () => {

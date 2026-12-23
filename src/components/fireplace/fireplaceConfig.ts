@@ -14,7 +14,7 @@ export const DEFAULT_HEARTH_SETTINGS: HearthSettings = {
   fireIntensity: 1,
   ledSpeed: 1,
   ledBrightness: 1,
-  ledMode: 'warm',
+  ledMode: 'wave',
   snowEnabled: true,
   emberLevel: 1,
   warmLight: 1,
