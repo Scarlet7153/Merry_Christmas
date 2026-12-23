@@ -185,7 +185,7 @@ export function NorthPoleSkyCitadelSection() {
       data-fullpage-section="sky-citadel"
       tabIndex={0}
       aria-label="Thành Giáng Sinh Trên Mây"
-      className="relative z-30 flex min-h-[100dvh] w-full snap-start snap-always flex-col justify-between overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-[#e8b64a]/60"
+      className="relative z-30 flex min-h-[100dvh] w-full snap-start snap-always touch-pan-y flex-col justify-between overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-[#e8b64a]/60"
       style={{ fontFamily: "system-ui, -apple-system, 'Segoe UI', sans-serif" }}
     >
       {/* Full-Bleed Edge-to-Edge 3D Panoramic World with Feathered Top/Bottom Transitions */}
@@ -202,7 +202,11 @@ export function NorthPoleSkyCitadelSection() {
       >
         {canUseWebGL && !contextLost ? (
           <>
-            <div ref={canvasHostRef} className="h-full w-full" data-testid="citadel-canvas-host" />
+            <div
+              ref={canvasHostRef}
+              className="h-full w-full touch-pan-y"
+              data-testid="citadel-canvas-host"
+            />
             {!engineReady && (
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#081527]/75 text-center">
                 <Sparkles className="h-5 w-5 animate-pulse text-[#e8b64a]" strokeWidth={1.6} />

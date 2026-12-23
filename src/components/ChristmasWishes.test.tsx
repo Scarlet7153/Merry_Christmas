@@ -108,27 +108,51 @@ describe('ChristmasWishes ("Bên Lò Sưởi Ấm")', () => {
     expect(result === null || typeof result === 'string').toBe(true);
   });
 
-  it('responds warmly when petting the hearthside cat via hover stroke or click', async () => {
+  it('responds only on click/keyboard (not hover) without text popups, randomly showing hearts or angry claw scratches', async () => {
     const user = userEvent.setup();
     const purrSpy = vi.spyOn(christmasAudio, 'playCatPurr').mockImplementation(() => {});
+    const angrySpy = vi.spyOn(christmasAudio, 'playCatAngry').mockImplementation(() => {});
+    const randomSpy = vi.spyOn(Math, 'random');
+
     const { container } = render(<ChristmasWishes />);
 
-    const cat = screen.getByRole('button', { name: /Vuốt ve chú mèo đang ngủ bên lò sưởi/i });
+    const cat = screen.getByRole('button', { name: /Chạm vào chú mèo bên lò sưởi/i });
+    expect(cat).toHaveAttribute('data-cat-reaction', 'idle');
     expect(cat).toHaveAttribute('data-cat-purring', 'false');
+    expect(cat).toHaveAttribute('data-cat-angry', 'false');
     expect(cat).toHaveAttribute('data-pet-count', '0');
 
+    // Hovering must not trigger petting reaction or text chips
     await user.hover(cat);
-    expect(screen.getByText(/Vuốt ve bé mèo ✦/i)).toBeInTheDocument();
+    expect(cat).toHaveAttribute('data-cat-reaction', 'idle');
+    expect(cat).toHaveAttribute('data-pet-count', '0');
+    expect(purrSpy).not.toHaveBeenCalled();
+    expect(angrySpy).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Vuốt ve bé mèo/i)).toBeNull();
+    expect(screen.queryByText(/Meoww/i)).toBeNull();
 
+    // Love outcome (random < 0.5): spawns SVG hearts & purr sound, zero text overlay
+    randomSpy.mockReturnValue(0.2);
     await user.click(cat);
+    expect(cat).toHaveAttribute('data-cat-reaction', 'love');
     expect(cat).toHaveAttribute('data-cat-purring', 'true');
+    expect(cat).toHaveAttribute('data-cat-angry', 'false');
     expect(cat).toHaveAttribute('data-pet-count', '1');
     expect(purrSpy).toHaveBeenCalledWith('tap');
-    expect(screen.getByText(/Meoww~ ♥/i)).toBeInTheDocument();
-    expect(container.querySelectorAll('.animate-cat-heart').length).toBeGreaterThanOrEqual(2);
+    expect(container.querySelectorAll('[data-cat-heart="true"]')).toHaveLength(5);
+    expect(container.querySelector('[data-cat-scratch="true"]')).toBeNull();
+    expect(screen.queryByText(/Meoww/i)).toBeNull();
+    expect(screen.queryByText(/Purr/i)).toBeNull();
 
+    // Angry outcome (random >= 0.5): angry expression + claw scratch marks + hiss SFX, zero text
+    randomSpy.mockReturnValue(0.8);
     await user.keyboard('{Enter}');
+    expect(cat).toHaveAttribute('data-cat-reaction', 'angry');
+    expect(cat).toHaveAttribute('data-cat-angry', 'true');
+    expect(cat).toHaveAttribute('data-cat-purring', 'false');
     expect(cat).toHaveAttribute('data-pet-count', '2');
-    expect(screen.getByText(/Purr\.\.\. ấm quá! \(2\)/i)).toBeInTheDocument();
+    expect(angrySpy).toHaveBeenCalledTimes(1);
+    expect(container.querySelector('[data-cat-scratch="true"]')).not.toBeNull();
+    expect(container.querySelectorAll('[data-cat-heart="true"]')).toHaveLength(0);
   });
 });

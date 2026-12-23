@@ -164,9 +164,16 @@ describe('ChristmasAudioEngine', () => {
       callsBeforePurr + 3
     );
 
+    const callsBeforeAngry = mockCtx.createOscillator.mock.calls.length;
+    engine.playCatAngry();
+    expect(mockCtx.createOscillator.mock.calls.length).toBeGreaterThanOrEqual(
+      callsBeforeAngry + 1
+    );
+
     engine.setMuted(true);
     const callsMuted = mockCtx.createOscillator.mock.calls.length;
     engine.playCatPurr('stroke');
+    engine.playCatAngry();
     expect(mockCtx.createOscillator.mock.calls.length).toBe(callsMuted);
 
     engine.dispose();

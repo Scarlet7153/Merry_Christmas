@@ -152,9 +152,11 @@ export class NorthPoleSkyCitadelEngine {
     this.controls.maxDistance = 104;
     this.controls.maxPolarAngle = Math.PI * 0.49;
     this.controls.minPolarAngle = 0.08;
-    // Allow smooth page scroll over embedded section without wheel trap unless zoomed explicitly
+    // Allow native vertical touch-scroll and wheel pagination over embedded section while preserving horizontal 3D orbit
     if (options.embedded) {
       this.controls.enableZoom = false;
+      this.controls.enablePan = false;
+      this.renderer.domElement.style.touchAction = 'pan-y';
     }
     this.controls.addEventListener('start', () => {
       this.transitioningCam = false;

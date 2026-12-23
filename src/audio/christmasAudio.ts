@@ -945,6 +945,75 @@ export class ChristmasAudioEngine {
     }
   }
 
+  /**
+   * Synthesizes a sharp grumpy cat hiss + claw swipe SFX when the cat scratches in annoyance.
+   */
+  playCatAngry(): void {
+    if (!this.state.sfxEnabled || this.state.muted) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain) return;
+    this.attachStateChangeHook(ctx);
+
+    if (ctx.state === 'suspended') {
+      void ctx.resume().catch(() => {});
+    }
+
+    try {
+      const now = ctx.currentTime;
+      // Short grumpy downward meow/snarl
+      const yowl = ctx.createOscillator();
+      const yowlGain = ctx.createGain();
+      yowl.type = 'sawtooth';
+      yowl.frequency.setValueAtTime(640, now);
+      yowl.frequency.exponentialRampToValueAtTime(290, now + 0.16);
+      yowl.frequency.exponentialRampToValueAtTime(210, now + 0.24);
+
+      yowlGain.gain.setValueAtTime(0.0001, now);
+      yowlGain.gain.linearRampToValueAtTime(0.034, now + 0.025);
+      yowlGain.gain.exponentialRampToValueAtTime(0.0004, now + 0.25);
+
+      if (typeof ctx.createBiquadFilter === 'function') {
+        const bandpass = ctx.createBiquadFilter();
+        bandpass.type = 'bandpass';
+        bandpass.frequency.setValueAtTime(980, now);
+        bandpass.Q.setValueAtTime(2.2, now);
+        yowl.connect(bandpass);
+        bandpass.connect(yowlGain);
+      } else {
+        yowl.connect(yowlGain);
+      }
+      yowlGain.connect(this.masterGain);
+      yowl.start(now);
+      yowl.stop(now + 0.27);
+
+      // Filtered white-noise hiss + rapid claw slash whoosh
+      const noiseBuf = this.getOrCreateNoiseBuffer(ctx);
+      if (noiseBuf) {
+        const hiss = ctx.createBufferSource();
+        hiss.buffer = noiseBuf;
+        const hissGain = ctx.createGain();
+        hissGain.gain.setValueAtTime(0.0001, now + 0.02);
+        hissGain.gain.linearRampToValueAtTime(0.068, now + 0.07);
+        hissGain.gain.exponentialRampToValueAtTime(0.0005, now + 0.36);
+
+        if (typeof ctx.createBiquadFilter === 'function') {
+          const highpass = ctx.createBiquadFilter();
+          highpass.type = 'highpass';
+          highpass.frequency.setValueAtTime(2350, now + 0.02);
+          hiss.connect(highpass);
+          highpass.connect(hissGain);
+        } else {
+          hiss.connect(hissGain);
+        }
+        hissGain.connect(this.masterGain);
+        hiss.start(now + 0.02);
+        hiss.stop(now + 0.38);
+      }
+    } catch {
+      // Ignore synthesis fallback in restricted audio environments
+    }
+  }
+
   private scheduleLoop(): void {
     if (this.timerId !== null) {
       window.clearInterval(this.timerId);

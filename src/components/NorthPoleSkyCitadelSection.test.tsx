@@ -14,8 +14,9 @@ vi.mock('./WebGLErrorBoundary', async () => {
 
 describe('NorthPoleSkyCitadelSection', () => {
   it('renders clean Citadel HUD with mood toggle and removes bottom view/magic dock and sound button', () => {
-    render(<NorthPoleSkyCitadelSection />);
+    const { container } = render(<NorthPoleSkyCitadelSection />);
 
+    expect(container.querySelector('#sky-citadel')?.className).toContain('touch-pan-y');
     expect(screen.getAllByText('THÀNH GIÁNG SINH TRÊN MÂY').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('Đêm Vọng Giáng Sinh').length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText(/Explode/i)).toBeNull();
