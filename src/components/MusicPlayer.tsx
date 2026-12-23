@@ -21,15 +21,13 @@ export function MusicPlayer() {
   const reducedMotion = useReducedMotion();
 
   useEffect(() => {
-    const unsubscribe = christmasAudio.subscribe(setAudio);
-    void christmasAudio.play();
-
+    let active = true;
     const interactionEvents: Array<keyof WindowEventMap> = [
       'pointerdown',
+      'mousedown',
       'keydown',
-      'touchstart',
+      'touchend',
       'click',
-      'scroll',
     ];
 
     const removeInteractionListeners = () => {
@@ -39,35 +37,45 @@ export function MusicPlayer() {
       });
     };
 
-    const handleFirstInteraction = () => {
-      if (!christmasAudio.getState().isPlaying) {
+    function handleFirstInteraction(evt: Event) {
+      if ((evt.target as Element | null)?.closest('[data-music-toggle="true"]')) {
+        return;
+      }
+      const st = christmasAudio.getState();
+      if (!st.isPlaying && !st.awaitingUnlock) {
         removeInteractionListeners();
         return;
       }
-      // Try to resume immediately inside the user gesture, then retry once the
-      // audio engine confirms it is running across browsers.
       void christmasAudio
         .unlockAudio()
         .then((unlocked) => {
           if (unlocked) {
             removeInteractionListeners();
-            return;
           }
-          window.setTimeout(() => {
-            void christmasAudio.unlockAudio().then((retryUnlocked) => {
-              if (retryUnlocked) removeInteractionListeners();
-            });
-          }, 150);
         })
         .catch(() => {});
-    };
+    }
+
+    const unsubscribe = christmasAudio.subscribe((nextState) => {
+      setAudio(nextState);
+    });
 
     interactionEvents.forEach((evt) => {
       window.addEventListener(evt, handleFirstInteraction, { capture: true, passive: true });
       window.addEventListener(evt, handleFirstInteraction, { passive: true });
     });
 
+    // Only strip gesture listeners once initial play() genuinely resolved without browser blocking.
+    void christmasAudio.play().then(() => {
+      if (!active) return;
+      const st = christmasAudio.getState();
+      if (st.isPlaying && !st.awaitingUnlock) {
+        removeInteractionListeners();
+      }
+    });
+
     return () => {
+      active = false;
       removeInteractionListeners();
       unsubscribe();
     };
@@ -235,10 +243,19 @@ export function MusicPlayer() {
         {/* Crimson Play / Pause Capsule */}
         <button
           type="button"
+          data-music-toggle="true"
           onClick={() => void christmasAudio.toggle()}
           aria-pressed={audio.isPlaying}
-          aria-label={audio.isPlaying ? 'Tạm dừng nhạc Giáng Sinh' : 'Phát nhạc Giáng Sinh'}
-          className="group relative z-10 flex items-center gap-2.5 rounded-full border border-[#F6E29D]/80 bg-gradient-to-b from-[#D2352A] via-[#A91E18] to-[#7D120F] px-3.5 py-1.5 text-xs font-semibold text-[#FFFDF7] shadow-[0_0_16px_rgba(210,53,42,0.45),inset_0_1px_0_rgba(255,235,210,0.45)] transition-all hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6E29D]"
+          aria-label={
+            audio.isPlaying
+              ? 'Tạm dừng nhạc Giáng Sinh'
+              : audio.awaitingUnlock
+                ? 'Chạm để bật nhạc Giáng Sinh'
+                : 'Phát nhạc Giáng Sinh'
+          }
+          className={`group relative z-10 flex items-center gap-2.5 rounded-full border border-[#F6E29D]/80 bg-gradient-to-b from-[#D2352A] via-[#A91E18] to-[#7D120F] px-3.5 py-1.5 text-xs font-semibold text-[#FFFDF7] shadow-[0_0_16px_rgba(210,53,42,0.45),inset_0_1px_0_rgba(255,235,210,0.45)] transition-all hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6E29D] ${
+            audio.awaitingUnlock && !reducedMotion ? 'hud-glow-pulse' : ''
+          }`}
         >
           <span
             className={`flex h-5 w-5 items-center justify-center rounded-full border border-[#F6E29D]/55 bg-[#4D0A09]/45 text-[#FFEFA8] ${
@@ -249,7 +266,11 @@ export function MusicPlayer() {
           </span>
 
           <span className="max-w-[115px] truncate tracking-wide sm:max-w-[140px]">
-            {audio.isPlaying ? currentTrack.title : 'Nhạc Giáng Sinh'}
+            {audio.isPlaying
+              ? currentTrack.title
+              : audio.awaitingUnlock
+                ? `Bật ${currentTrack.title}`
+                : 'Nhạc Giáng Sinh'}
           </span>
 
           <span aria-hidden="true" className="h-3.5 w-px bg-[#F6E29D]/45" />

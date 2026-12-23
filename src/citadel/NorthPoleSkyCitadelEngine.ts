@@ -117,7 +117,13 @@ export class NorthPoleSkyCitadelEngine {
     this.scene.fog = this.fog;
 
     const initialView = CITADEL_VIEWS[1];
-    this.camera = new THREE.PerspectiveCamera(initialView.fov, width / height, 0.25, 340);
+    const initialAspect = width / height;
+    this.camera = new THREE.PerspectiveCamera(
+      this.computeResponsiveFov(initialView.fov, initialAspect),
+      initialAspect,
+      0.25,
+      340
+    );
     this.camera.position.set(...initialView.position);
 
     // Chrome Metal safe renderer configuration: PCFShadowMap, ACESFilmicToneMapping & preserveDrawingBuffer
@@ -297,11 +303,20 @@ export class NorthPoleSkyCitadelEngine {
     this.options.onContextLost?.();
   };
 
+  private computeResponsiveFov(baseFov: number, aspect: number): number {
+    if (aspect >= 0.95) return baseFov;
+    return Math.min(72, baseFov + (0.95 - aspect) * 32);
+  }
+
   handleResize = (): void => {
     if (this.disposed) return;
     const width = Math.max(320, this.container.clientWidth || window.innerWidth || 1280);
     const height = Math.max(240, this.container.clientHeight || window.innerHeight || 720);
-    this.camera.aspect = width / height;
+    const aspect = width / height;
+    this.camera.aspect = aspect;
+    if (!this.manualPoseLock && !this.transitioningCam) {
+      this.camera.fov = this.computeResponsiveFov(CITADEL_VIEWS[this.view].fov, aspect);
+    }
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height);
     this.composer.setSize(width, height);
@@ -331,10 +346,11 @@ export class NorthPoleSkyCitadelEngine {
     this.view = viewId;
     this.manualPoseLock = false;
     const preset = CITADEL_VIEWS[viewId];
+    const targetFov = this.computeResponsiveFov(preset.fov, this.camera.aspect || 1);
     if (instant || this.options.reducedMotion) {
       this.camera.position.set(...preset.position);
       this.controls.target.set(...preset.target);
-      this.camera.fov = preset.fov;
+      this.camera.fov = targetFov;
       this.camera.updateProjectionMatrix();
       this.controls.update();
       this.transitioningCam = false;
@@ -344,7 +360,7 @@ export class NorthPoleSkyCitadelEngine {
       this.targetStart.copy(this.controls.target);
       this.targetEnd.set(...preset.target);
       this.startFov = this.camera.fov;
-      this.endFov = preset.fov;
+      this.endFov = targetFov;
       this.camLerpT = 0;
       this.transitioningCam = true;
     }

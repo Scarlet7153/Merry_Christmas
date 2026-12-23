@@ -76,4 +76,23 @@ describe('MusicPlayer', () => {
     const unlocked = await christmasAudio.unlockAudio();
     expect(unlocked).toBe(true);
   });
+
+  it('starts playback on the very first button click or page click when browser blocks initial autoplay', async () => {
+    const playMock = vi.spyOn(HTMLMediaElement.prototype, 'play');
+    playMock.mockRejectedValueOnce(new DOMException('Autoplay blocked', 'NotAllowedError'));
+
+    render(<MusicPlayer />);
+
+    const blockedBtn = await screen.findByRole('button', {
+      name: /Chạm để bật nhạc Giáng Sinh/i,
+    });
+    expect(blockedBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByText(/Bật Jingle Bells/i)).toBeInTheDocument();
+
+    // First single click starts playback directly (never needs pause->play twice)
+    fireEvent.click(blockedBtn);
+    const activeBtn = await screen.findByRole('button', { name: /Tạm dừng nhạc Giáng Sinh/i });
+    expect(activeBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(christmasAudio.getState().awaitingUnlock).toBe(false);
+  });
 });

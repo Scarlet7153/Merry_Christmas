@@ -347,6 +347,79 @@ body {
   animation: catBreathe 4.2s ease-in-out infinite;
 }
 
+@keyframes catPurr {
+  0%,
+  100% {
+    transform: translateY(-0.5px) scaleY(1.04) scaleX(1.015);
+  }
+  50% {
+    transform: translateY(-2px) scaleY(1.06) scaleX(1.028);
+  }
+}
+
+.animate-cat-purr {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: catPurr 0.28s ease-in-out infinite;
+}
+
+@keyframes catTailWag {
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: rotate(9deg);
+  }
+}
+
+.animate-cat-tail-wag {
+  transform-box: fill-box;
+  transform-origin: right bottom;
+  animation: catTailWag 1.15s ease-in-out infinite;
+}
+
+@keyframes catHeartFloat {
+  0% {
+    opacity: 0;
+    transform: translate(0, 6px) scale(0.55);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(var(--heart-dx, 4px), -8px) scale(1.12);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--heart-dx, 4px) * 1.8), -44px) scale(0.85);
+  }
+}
+
+.animate-cat-heart {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: catHeartFloat 1.25s ease-out forwards;
+}
+
+@keyframes catEarTwitch {
+  0%,
+  80%,
+  100% {
+    transform: rotate(0deg);
+  }
+  88% {
+    transform: rotate(-8deg);
+  }
+  94% {
+    transform: rotate(5deg);
+  }
+}
+
+.animate-cat-ear-twitch {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: catEarTwitch 1.9s ease-in-out infinite;
+}
+
 @keyframes sleepFloat {
   0% {
     opacity: 0;
@@ -510,6 +583,10 @@ body {
 :root[data-motion-override='static'] .hearth-flame-lick,
 :root[data-motion-override='static'] .neon-sign-ignite,
 :root[data-motion-override='static'] .animate-cat-breathe,
+:root[data-motion-override='static'] .animate-cat-purr,
+:root[data-motion-override='static'] .animate-cat-tail-wag,
+:root[data-motion-override='static'] .animate-cat-heart,
+:root[data-motion-override='static'] .animate-cat-ear-twitch,
 :root[data-motion-override='static'] .animate-sleep-z,
 :root[data-motion-override='static'] .animate-steam-curl,
 :root[data-motion-override='static'] .animate-candle-flame,

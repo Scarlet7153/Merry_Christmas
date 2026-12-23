@@ -107,4 +107,28 @@ describe('ChristmasWishes ("Bên Lò Sưởi Ấm")', () => {
     const result = exportFireplacePostcardPng(DEFAULT_HEARTH_SETTINGS, ['wish-red-velvet'], new Date(), false);
     expect(result === null || typeof result === 'string').toBe(true);
   });
+
+  it('responds warmly when petting the hearthside cat via hover stroke or click', async () => {
+    const user = userEvent.setup();
+    const purrSpy = vi.spyOn(christmasAudio, 'playCatPurr').mockImplementation(() => {});
+    const { container } = render(<ChristmasWishes />);
+
+    const cat = screen.getByRole('button', { name: /Vuốt ve chú mèo đang ngủ bên lò sưởi/i });
+    expect(cat).toHaveAttribute('data-cat-purring', 'false');
+    expect(cat).toHaveAttribute('data-pet-count', '0');
+
+    await user.hover(cat);
+    expect(screen.getByText(/Vuốt ve bé mèo ✦/i)).toBeInTheDocument();
+
+    await user.click(cat);
+    expect(cat).toHaveAttribute('data-cat-purring', 'true');
+    expect(cat).toHaveAttribute('data-pet-count', '1');
+    expect(purrSpy).toHaveBeenCalledWith('tap');
+    expect(screen.getByText(/Meoww~ ♥/i)).toBeInTheDocument();
+    expect(container.querySelectorAll('.animate-cat-heart').length).toBeGreaterThanOrEqual(2);
+
+    await user.keyboard('{Enter}');
+    expect(cat).toHaveAttribute('data-pet-count', '2');
+    expect(screen.getByText(/Purr\.\.\. ấm quá! \(2\)/i)).toBeInTheDocument();
+  });
 });

@@ -128,7 +128,7 @@ export function HeroWonderland() {
       />
 
       {/* Asymmetric Left Editorial Overlay (leaves Tree & 15 Gifts crystal clear on Center-Right) */}
-      <div className="pointer-events-none relative z-30 mx-auto flex w-full max-w-7xl flex-col items-center px-5 pb-7 pt-24 text-center sm:px-8 sm:pb-10 lg:items-start lg:px-12 lg:pb-14 lg:text-left">
+      <div className="pointer-events-none relative z-30 mx-auto flex w-full max-w-7xl flex-col items-center px-5 pb-24 pt-16 text-center sm:px-8 sm:pb-12 lg:items-start lg:px-12 lg:pb-14 lg:pt-24 lg:text-left">
         <div className="flex w-full max-w-md flex-col items-center lg:max-w-[410px] lg:items-start xl:max-w-[475px]">
           {/* Luxury Top Ornament Filigree */}
           <motion.div

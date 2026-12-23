@@ -4,6 +4,7 @@ export type ChimeVariant = 'card' | 'gift' | 'star' | 'globe' | 'letter-open' | 
 
 export interface AudioState {
   isPlaying: boolean;
+  awaitingUnlock: boolean;
   trackId: string;
   volume: number;
   sfxEnabled: boolean;
@@ -154,6 +155,7 @@ export class ChristmasAudioEngine {
   private activeMusicOscs = new Set<OscillatorNode>();
   private state: AudioState = {
     isPlaying: false,
+    awaitingUnlock: false,
     trackId: MUSIC_TRACKS[0].id,
     volume: 0.55,
     sfxEnabled: true,
@@ -233,9 +235,8 @@ export class ChristmasAudioEngine {
         if (result && typeof result.then === 'function') {
           await result;
         }
-        // If playback was paused or switched while play() resolved, pause immediately so
-        // stale audio never leaks alongside another track.
-        if (!this.state.isPlaying || this.mediaEl !== media) {
+        // If playback was explicitly paused or switched while play() resolved, pause immediately.
+        if ((!this.state.isPlaying && !this.state.awaitingUnlock) || this.mediaEl !== media) {
           try {
             media.pause();
           } catch {
@@ -244,11 +245,24 @@ export class ChristmasAudioEngine {
           return false;
         }
         this.mediaPendingUnlock = false;
+        const stateChanged = !this.state.isPlaying || this.state.awaitingUnlock;
+        this.state.isPlaying = true;
+        this.state.awaitingUnlock = false;
+        if (stateChanged) {
+          this.emit();
+        }
         return true;
       } catch {
-        // Browser autoplay blocked prior to user activation: keep pending so first gesture unlocks
-        if (this.mediaEl === media && this.state.isPlaying) {
+        // Browser autoplay blocked prior to user activation: report honest paused state + awaitingUnlock
+        // so first page click OR single click on the Music button plays immediately without toggling off->on.
+        if (this.mediaEl === media && (this.state.isPlaying || this.state.awaitingUnlock)) {
           this.mediaPendingUnlock = true;
+          const stateChanged = this.state.isPlaying || !this.state.awaitingUnlock;
+          this.state.isPlaying = false;
+          this.state.awaitingUnlock = true;
+          if (stateChanged) {
+            this.emit();
+          }
         }
         return false;
       } finally {
@@ -383,8 +397,10 @@ export class ChristmasAudioEngine {
     if (track.audioUrl) {
       this.stopSynthPlayback();
       const wasPlaying = this.state.isPlaying;
+      const wasAwaiting = this.state.awaitingUnlock;
       this.state.isPlaying = true;
-      if (!wasPlaying) {
+      this.state.awaitingUnlock = false;
+      if (!wasPlaying || wasAwaiting) {
         this.emit();
       }
       if (this.mediaEl?.paused || this.mediaPendingUnlock || this.mediaSrc !== track.audioUrl) {
@@ -419,21 +435,32 @@ export class ChristmasAudioEngine {
       }
     }
 
-    if (this.state.isPlaying) return;
+    if (ctx.state === 'suspended') {
+      const changed = this.state.isPlaying || !this.state.awaitingUnlock;
+      this.state.isPlaying = false;
+      this.state.awaitingUnlock = true;
+      if (changed) {
+        this.emit();
+      }
+      return;
+    }
+
+    if (this.state.isPlaying && !this.state.awaitingUnlock) return;
     this.ensureMusicBus();
     this.state.isPlaying = true;
+    this.state.awaitingUnlock = false;
     this.nextNoteTime = ctx.currentTime + 0.04;
     this.scheduleLoop();
     this.emit();
   }
 
   async unlockAudio(): Promise<boolean> {
-    if (!this.state.isPlaying) return true;
+    if (!this.state.isPlaying && !this.state.awaitingUnlock) return true;
     const track = this.getCurrentTrack();
     if (track.audioUrl) {
       const media = this.ensureMediaElement(track.audioUrl);
       let mediaUnlocked = true;
-      if (media && (media.paused || this.mediaPendingUnlock)) {
+      if (media && (media.paused || this.mediaPendingUnlock || this.state.awaitingUnlock)) {
         mediaUnlocked = await this.startMediaPlayback(track.audioUrl);
       }
       if (this.ctx && this.ctx.state === 'suspended') {
@@ -455,10 +482,14 @@ export class ChristmasAudioEngine {
     }
 
     const isRunning = ctx.state === 'running';
-    if (isRunning && this.state.isPlaying) {
+    if (isRunning && (this.state.isPlaying || this.state.awaitingUnlock)) {
       this.ensureMusicBus();
+      const changed = !this.state.isPlaying || this.state.awaitingUnlock;
+      this.state.isPlaying = true;
+      this.state.awaitingUnlock = false;
       this.nextNoteTime = Math.max(ctx.currentTime + 0.04, this.nextNoteTime);
       this.scheduleLoop();
+      if (changed) this.emit();
     }
     if (isRunning && this.fireCrackleEnabled && !this.state.muted && this.state.sfxEnabled) {
       this.startCrackleBed(ctx);
@@ -472,6 +503,7 @@ export class ChristmasAudioEngine {
       this.mediaEl !== null && (!this.mediaEl.paused || this.mediaPendingUnlock);
     if (
       !this.state.isPlaying &&
+      !this.state.awaitingUnlock &&
       this.timerId === null &&
       this.activeMusicOscs.size === 0 &&
       !mediaWasActive
@@ -479,6 +511,7 @@ export class ChristmasAudioEngine {
       return;
     }
     this.state.isPlaying = false;
+    this.state.awaitingUnlock = false;
     this.mediaPendingUnlock = false;
     if (this.mediaEl) {
       try {
@@ -492,7 +525,7 @@ export class ChristmasAudioEngine {
   }
 
   async toggle(): Promise<void> {
-    if (this.state.isPlaying) {
+    if (this.state.isPlaying && !this.mediaPendingUnlock && !this.state.awaitingUnlock) {
       this.pause();
     } else {
       await this.play();
@@ -839,6 +872,77 @@ export class ChristmasAudioEngine {
     notes.forEach((freq, idx) => {
       this.triggerBellNote(freq, now + idx * gap, variant === 'celebrate' ? 1.1 : 0.85, 0.14);
     });
+  }
+
+  /**
+   * Synthesizes a cozy hearthside cat purr rumble (and gentle upward chirp on tap)
+   * using WebAudio without external sound files.
+   */
+  playCatPurr(kind: 'stroke' | 'tap' = 'stroke'): void {
+    if (!this.state.sfxEnabled || this.state.muted) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain) return;
+    this.attachStateChangeHook(ctx);
+
+    if (ctx.state === 'suspended') {
+      void ctx.resume().catch(() => {});
+    }
+
+    try {
+      const now = ctx.currentTime;
+      const rumbleLow = ctx.createOscillator();
+      const rumbleOver = ctx.createOscillator();
+      const rumbleGain = ctx.createGain();
+      const hasFilter = typeof ctx.createBiquadFilter === 'function';
+      const destination: AudioNode = hasFilter
+        ? (() => {
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(195, now);
+            filter.connect(this.masterGain!);
+            return filter;
+          })()
+        : this.masterGain;
+
+      rumbleLow.type = 'triangle';
+      rumbleLow.frequency.setValueAtTime(26.5, now);
+      rumbleOver.type = 'sine';
+      rumbleOver.frequency.setValueAtTime(53, now);
+
+      rumbleGain.gain.setValueAtTime(0.0001, now);
+      rumbleGain.gain.linearRampToValueAtTime(0.052, now + 0.11);
+      rumbleGain.gain.linearRampToValueAtTime(0.036, now + 0.42);
+      rumbleGain.gain.exponentialRampToValueAtTime(0.0005, now + 0.68);
+
+      rumbleLow.connect(rumbleGain);
+      rumbleOver.connect(rumbleGain);
+      rumbleGain.connect(destination);
+
+      rumbleLow.start(now);
+      rumbleOver.start(now);
+      rumbleLow.stop(now + 0.72);
+      rumbleOver.stop(now + 0.72);
+
+      if (kind === 'tap') {
+        const chirp = ctx.createOscillator();
+        const chirpGain = ctx.createGain();
+        chirp.type = 'sine';
+        chirp.frequency.setValueAtTime(495, now);
+        chirp.frequency.exponentialRampToValueAtTime(675, now + 0.08);
+        chirp.frequency.exponentialRampToValueAtTime(565, now + 0.16);
+
+        chirpGain.gain.setValueAtTime(0.0001, now);
+        chirpGain.gain.linearRampToValueAtTime(0.038, now + 0.03);
+        chirpGain.gain.exponentialRampToValueAtTime(0.0005, now + 0.17);
+
+        chirp.connect(chirpGain);
+        chirpGain.connect(this.masterGain);
+        chirp.start(now);
+        chirp.stop(now + 0.19);
+      }
+    } catch {
+      // Ignore synthesis fallback in restricted audio environments
+    }
   }
 
   private scheduleLoop(): void {

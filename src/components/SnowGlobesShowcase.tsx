@@ -86,7 +86,7 @@ export function SnowGlobesShowcase() {
       id="snow-globes"
       data-fullpage-section="snow-globes"
       aria-label="Enchanted 360 Crystal Snow Globe"
-      className="relative z-30 mx-auto flex min-h-[100dvh] max-w-6xl snap-start snap-always flex-col justify-center px-5 py-6 sm:px-8 sm:py-8"
+      className="relative z-30 mx-auto flex min-h-[100dvh] max-w-6xl snap-start snap-always flex-col justify-center px-5 pb-20 pt-6 sm:px-8 sm:py-8"
     >
       <div className="mx-auto max-w-3xl text-center">
         <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D4AF37]">

@@ -72,6 +72,7 @@ export function HearthLetterModal({
 
   const portalLetterRef = useRef<HTMLDivElement | null>(null);
   const paperSheetRef = useRef<HTMLDivElement | null>(null);
+  const wingsOverlayRef = useRef<HTMLDivElement | null>(null);
   const topWingRef = useRef<HTMLDivElement | null>(null);
   const bottomWingRef = useRef<HTMLDivElement | null>(null);
   const letterContentRef = useRef<HTMLDivElement | null>(null);
@@ -101,6 +102,7 @@ export function HearthLetterModal({
     const inlineLetter = inlineLetterRef.current;
     const portalLetter = portalLetterRef.current;
     const paperSheet = paperSheetRef.current;
+    const wingsOverlay = wingsOverlayRef.current;
     const topWing = topWingRef.current;
     const bottomWing = bottomWingRef.current;
     const contentEl = letterContentRef.current;
@@ -123,6 +125,7 @@ export function HearthLetterModal({
       if (stage) gsap.set(stage, { opacity: 0 });
       if (portalLetter) gsap.set(portalLetter, { opacity: 1, x: 0, y: 0, scale: 1, rotation: 0 });
       if (paperSheet) gsap.set(paperSheet, { scaleY: 1 });
+      if (wingsOverlay) gsap.set(wingsOverlay, { display: 'none' });
       if (topWing) gsap.set(topWing, { rotationX: -175, opacity: 0 });
       if (bottomWing) gsap.set(bottomWing, { rotationX: 175, opacity: 0 });
       if (contentEl) gsap.set(contentEl, { opacity: 1, y: 0 });
@@ -143,7 +146,7 @@ export function HearthLetterModal({
       hasRect && rect ? Math.max(0.32, Math.min(0.56, rect.width / (envW * 0.72))) : 0.42;
 
     const stageRestY = Math.min(vh * 0.08, 64);
-    const portalStartScale = Math.max(0.45, Math.min(0.62, envW / Math.min(vw * 0.92, 576)));
+    const portalStartScale = Math.max(0.45, Math.min(0.62, envW / Math.min(vw * 0.92, 672)));
 
     setPhase('opening');
 
@@ -169,6 +172,7 @@ export function HearthLetterModal({
       rotation: -3,
     });
     gsap.set(paperSheet, { scaleY: 0.72 });
+    if (wingsOverlay) gsap.set(wingsOverlay, { display: 'block' });
     gsap.set(topWing, { rotationX: 0, opacity: 1 });
     gsap.set(bottomWing, { rotationX: 0, opacity: 1 });
     if (contentEl) gsap.set(contentEl, { opacity: 0, y: 10 });
@@ -277,6 +281,9 @@ export function HearthLetterModal({
       { rotationX: 175, opacity: 0, duration: 0.46, ease: 'power2.out', force3D: true },
       2.28
     );
+    if (wingsOverlay) {
+      tl.set(wingsOverlay, { display: 'none' }, 2.75);
+    }
     if (contentEl) {
       tl.to(contentEl, { opacity: 1, y: 0, duration: 0.34, ease: 'power2.out' }, 2.42);
     }
@@ -551,7 +558,7 @@ export function HearthLetterModal({
               transformStyle: 'preserve-3d',
               willChange: 'transform, opacity',
             }}
-            className="relative z-10 w-full max-w-xl"
+            className="relative z-10 w-full max-w-2xl"
           >
             <div
               ref={paperSheetRef}
@@ -560,196 +567,206 @@ export function HearthLetterModal({
                 transformStyle: 'preserve-3d',
                 willChange: 'transform',
               }}
-              className={`relative rounded-[28px] border-2 ${palette.border} ${palette.outerFrameBg} p-2 shadow-[0_32px_80px_rgba(0,0,0,0.85),0_0_45px_rgba(255,180,84,0.24)] sm:p-3`}
+              className={`relative rounded-[28px] border-2 ${palette.border} ${palette.outerFrameBg} p-2 shadow-[0_32px_80px_rgba(0,0,0,0.85),0_0_45px_rgba(255,180,84,0.24)] sm:p-2.5`}
             >
+              {/* Parchment Sheet Frame */}
               <div
-                style={{ backgroundColor: HEARTH_PALETTE.cream, perspective: '1100px' }}
-                className="relative max-h-[88dvh] overflow-y-auto rounded-[20px] border border-[#D4AF37]/50 bg-[radial-gradient(circle_at_85%_12%,rgba(255,212,126,0.28),transparent_48%),linear-gradient(180deg,#fffaf0_0%,#f6e8cf_100%)] p-6 text-[#2b1810] sm:p-8"
+                style={{ backgroundColor: HEARTH_PALETTE.cream }}
+                className="relative rounded-[20px] border border-[#D4AF37]/50 bg-[radial-gradient(circle_at_85%_12%,rgba(255,212,126,0.28),transparent_48%),linear-gradient(180deg,#fffaf0_0%,#f6e8cf_100%)] text-[#2b1810]"
               >
-                {/* Unfolding Cover Wing Top */}
+                {/* Isolated Non-Scrolling Wing Overlay (hidden cleanly once unfolded so wings never add ghost scrollHeight) */}
                 <div
-                  ref={topWingRef}
+                  ref={wingsOverlayRef}
                   aria-hidden="true"
-                  style={{
-                    transformOrigin: 'top center',
-                    backfaceVisibility: 'hidden',
-                    willChange: 'transform, opacity',
-                  }}
-                  className="pointer-events-none absolute inset-x-0 top-0 z-30 h-1/2 rounded-t-[20px] border-b border-[#D4AF37]/40 bg-[linear-gradient(180deg,#F5E8CD_0%,#EAD6B1_100%)] shadow-[0_8px_18px_rgba(0,0,0,0.12)]"
+                  style={{ perspective: '1100px' }}
+                  className="pointer-events-none absolute inset-0 z-30 overflow-hidden rounded-[20px]"
                 >
-                  <div className="flex h-full items-center justify-center">
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[#8B0000]/75">
-                      Bên Lò Sưởi Ấm · 2026
-                    </span>
-                  </div>
-                </div>
-
-                {/* Unfolding Cover Wing Bottom */}
-                <div
-                  ref={bottomWingRef}
-                  aria-hidden="true"
-                  style={{
-                    transformOrigin: 'bottom center',
-                    backfaceVisibility: 'hidden',
-                    willChange: 'transform, opacity',
-                  }}
-                  className="pointer-events-none absolute inset-x-0 bottom-0 z-30 h-1/2 rounded-b-[20px] border-t border-[#D4AF37]/40 bg-[linear-gradient(0deg,#F5E8CD_0%,#EAD6B1_100%)] shadow-[0_-8px_18px_rgba(0,0,0,0.12)]"
-                >
-                  <div className="flex h-full items-center justify-center">
-                    <span className="font-editorial text-sm italic text-[#7A4E15]/80">
-                      {card.coverTitle}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Decorative Corner Filigree & Bookmark */}
-                <div className="pointer-events-none absolute inset-3 rounded-[18px] border border-[#b88920]/35" />
-                <CardCornerFiligree toneClass="text-[#B88920]/40" />
-                <OpenedCardBookmark theme={card.theme} />
-
-                <div ref={letterContentRef} className="relative z-10">
-                  {/* Header: Theme Wax Seal + Playfair Heading + Stamp + Close */}
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3.5">
-                      <div
-                        aria-hidden="true"
-                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 shadow-md"
-                        style={{
-                          backgroundColor: SEAL_PALETTE[card.theme].bg,
-                          borderColor: SEAL_PALETTE[card.theme].ring,
-                          color: SEAL_PALETTE[card.theme].ink,
-                        }}
-                      >
-                        <span className="text-lg font-bold">{card.symbol}</span>
-                      </div>
-                      <div>
-                        <span className="block text-[10px] font-bold uppercase tracking-[0.22em] text-[#7c3a28]">
-                          {card.label} · {card.coverTitle}
-                        </span>
-                        <h3 className="mt-0.5 font-editorial text-2xl font-bold leading-tight text-[#1e110a] sm:text-[1.75rem]">
-                          {card.wishHeading}
-                        </h3>
-                      </div>
-                    </div>
-
-                    <div className="flex shrink-0 items-center gap-2">
-                      <NoelPostageStamp theme={card.theme} />
-                      <button
-                        type="button"
-                        tabIndex={isOpen ? 0 : -1}
-                        onClick={onClose}
-                        aria-label="Đóng bức thư"
-                        className="rounded-full border border-[#7c3a28]/35 bg-[#fffdf7] p-2 text-[#7c3a28] transition-colors hover:bg-[#7c3a28] hover:text-[#fffdf7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7c3a28]"
-                      >
-                        <X className="h-4 w-4" strokeWidth={1.8} />
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="my-4 h-px bg-gradient-to-r from-[#d4af37]/80 via-[#7c3a28]/25 to-transparent" />
-
-                  {trimmedRecipient && (
-                    <p className="mb-2 font-script text-2xl font-semibold text-[#8b0000]">
-                      Gửi tặng {trimmedRecipient},
-                    </p>
-                  )}
-
-                  {/* ~130-Word Hearth Letter Copy in Cormorant Garamond */}
-                  <p className="font-cormorant text-[18px] font-medium leading-[1.68] text-[#2e1b12] sm:text-[19.5px]">
-                    {card.wishVi}
-                  </p>
-
-                  {/* Accompanying Wish Callout */}
-                  <div className="mt-4 rounded-xl border border-[#d4af37]/55 bg-[#fffdf7]/72 px-4 py-3 shadow-sm">
-                    <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#7c3a28]">
-                      <Sparkles className="h-3 w-3 text-[#d4af37]" />
-                      <span>Điều ước gửi kèm</span>
-                    </div>
-                    <p className="mt-1 font-cormorant text-[16.5px] font-semibold italic leading-snug text-[#4a2614]">
-                      {card.wishGift}
-                    </p>
-                    <p className="mt-1 font-editorial text-xs italic text-[#7a5429]">
-                      &ldquo;{card.wishEn}&rdquo;
-                    </p>
-                  </div>
-
-                  {/* Handwritten Signature & Copy Action */}
-                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#d4af37]/40 pt-4">
-                    <div>
-                      <span className="block font-script text-2xl font-bold leading-none text-[#8b0000]">
-                        {card.signature}
-                      </span>
-                      <span className="mt-1 block text-[9px] font-semibold uppercase tracking-[0.2em] text-[#7c582b]">
+                  <div
+                    ref={topWingRef}
+                    style={{
+                      transformOrigin: 'top center',
+                      backfaceVisibility: 'hidden',
+                      willChange: 'transform, opacity',
+                    }}
+                    className="pointer-events-none absolute inset-x-0 top-0 h-1/2 rounded-t-[20px] border-b border-[#D4AF37]/40 bg-[linear-gradient(180deg,#F5E8CD_0%,#EAD6B1_100%)] shadow-[0_8px_18px_rgba(0,0,0,0.12)]"
+                  >
+                    <div className="flex h-full items-center justify-center">
+                      <span className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[#8B0000]/75">
                         Bên Lò Sưởi Ấm · 2026
                       </span>
                     </div>
-
-                    <button
-                      type="button"
-                      tabIndex={isOpen ? 0 : -1}
-                      onClick={() => void handleCopy(card)}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[#d4af37]/60 bg-gradient-to-r from-[#8b0000] to-[#7c3a28] px-3.5 py-1.5 text-xs font-medium text-[#fffdf7] shadow-sm transition-all hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8b0000]"
-                    >
-                      {copiedId === card.id ? (
-                        <>
-                          <Check className="h-3.5 w-3.5 text-[#3ecf8e]" />
-                          <span>Đã sao chép</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3.5 w-3.5 text-[#ffd47e]" />
-                          <span>Sao chép lời chúc</span>
-                        </>
-                      )}
-                    </button>
                   </div>
 
-                  {/* Footer Prev/Next Buttons + Progress Dots */}
-                  <div className="mt-5 flex items-center justify-between gap-2 border-t border-[#d4af37]/30 pt-3.5">
-                    <button
-                      type="button"
-                      tabIndex={isOpen ? 0 : -1}
-                      onClick={() =>
-                        onSelectIndex((((displayIndex ?? 0) - 1) + cards.length) % cards.length)
-                      }
-                      className="inline-flex items-center gap-1 rounded-full border border-[#7c3a28]/30 bg-[#fffdf7] px-3 py-1.5 text-xs font-semibold text-[#5a291a] transition-colors hover:bg-[#7c3a28] hover:text-[#fffdf7]"
-                    >
-                      <ChevronLeft className="h-3.5 w-3.5" />
-                      <span>Thư trước</span>
-                    </button>
+                  <div
+                    ref={bottomWingRef}
+                    style={{
+                      transformOrigin: 'bottom center',
+                      backfaceVisibility: 'hidden',
+                      willChange: 'transform, opacity',
+                    }}
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 rounded-b-[20px] border-t border-[#D4AF37]/40 bg-[linear-gradient(0deg,#F5E8CD_0%,#EAD6B1_100%)] shadow-[0_-8px_18px_rgba(0,0,0,0.12)]"
+                  >
+                    <div className="flex h-full items-center justify-center">
+                      <span className="font-editorial text-sm italic text-[#7A4E15]/80">
+                        {card.coverTitle}
+                      </span>
+                    </div>
+                  </div>
+                </div>
 
-                    <div className="flex items-center gap-2" aria-label="Tiến độ đọc 4 lá thư">
-                      {cards.map((c, idx) => {
-                        const isActive = idx === displayIndex;
-                        const done = openedIds.includes(c.id);
-                        return (
+                {/* Scroll viewport (compact typography avoids mobile overflow altogether; inner relative box keeps ornaments attached if zoomed) */}
+                <div className="max-h-[calc(90dvh-24px)] overflow-y-auto overflow-x-hidden rounded-[20px]">
+                  <div className="relative mb-1 px-4 pb-5 pt-4 sm:px-7 sm:py-6">
+                    {/* Decorative Corner Filigree & Bookmark Sized to Full Parchment Sheet */}
+                    <div className="pointer-events-none absolute inset-2.5 rounded-[16px] border border-[#b88920]/35" />
+                    <CardCornerFiligree toneClass="text-[#B88920]/40" />
+                    <OpenedCardBookmark theme={card.theme} />
+
+                    <div ref={letterContentRef} className="relative z-10">
+                      {/* Header: Theme Wax Seal + Playfair Heading + Stamp + Close */}
+                      <div className="flex items-start justify-between gap-2.5 sm:gap-3">
+                        <div className="flex items-center gap-2.5 sm:gap-3">
+                          <div
+                            aria-hidden="true"
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 shadow-md sm:h-11 sm:w-11"
+                            style={{
+                              backgroundColor: SEAL_PALETTE[card.theme].bg,
+                              borderColor: SEAL_PALETTE[card.theme].ring,
+                              color: SEAL_PALETTE[card.theme].ink,
+                            }}
+                          >
+                            <span className="text-sm font-bold sm:text-base">{card.symbol}</span>
+                          </div>
+                          <div>
+                            <span className="block text-[9px] font-bold uppercase tracking-[0.18em] text-[#7c3a28] sm:text-[10px] sm:tracking-[0.22em]">
+                              {card.label} · {card.coverTitle}
+                            </span>
+                            <h3 className="mt-0.5 font-editorial text-lg font-bold leading-tight text-[#1e110a] sm:text-2xl">
+                              {card.wishHeading}
+                            </h3>
+                          </div>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-2">
+                          <NoelPostageStamp theme={card.theme} />
                           <button
-                            key={c.id}
                             type="button"
                             tabIndex={isOpen ? 0 : -1}
-                            aria-label={`Chọn ${c.coverTitle}`}
-                            onClick={() => onSelectIndex(idx)}
-                            className={`h-2.5 rounded-full transition-all ${
-                              isActive
-                                ? 'w-7 bg-[#7c3a28]'
-                                : done
-                                  ? 'w-2.5 bg-[#3ecf8e]'
-                                  : 'w-2.5 bg-[#d4af37]/45 hover:bg-[#d4af37]'
-                            }`}
-                          />
-                        );
-                      })}
-                    </div>
+                            onClick={onClose}
+                            aria-label="Đóng bức thư"
+                            className="rounded-full border border-[#7c3a28]/35 bg-[#fffdf7] p-1.5 text-[#7c3a28] transition-colors hover:bg-[#7c3a28] hover:text-[#fffdf7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7c3a28] sm:p-2"
+                          >
+                            <X className="h-4 w-4" strokeWidth={1.8} />
+                          </button>
+                        </div>
+                      </div>
 
-                    <button
-                      type="button"
-                      tabIndex={isOpen ? 0 : -1}
-                      onClick={() => onSelectIndex(((displayIndex ?? 0) + 1) % cards.length)}
-                      className="inline-flex items-center gap-1 rounded-full border border-[#7c3a28]/30 bg-[#fffdf7] px-3 py-1.5 text-xs font-semibold text-[#5a291a] transition-colors hover:bg-[#7c3a28] hover:text-[#fffdf7]"
-                    >
-                      <span>Thư sau</span>
-                      <ChevronRight className="h-3.5 w-3.5" />
-                    </button>
+                      <div className="my-2.5 h-px bg-gradient-to-r from-[#d4af37]/80 via-[#7c3a28]/25 to-transparent sm:my-3" />
+
+                      {trimmedRecipient && (
+                        <p className="mb-1.5 font-script text-xl font-semibold text-[#8b0000] sm:text-2xl">
+                          Gửi tặng {trimmedRecipient},
+                        </p>
+                      )}
+
+                      {/* ~130-Word Hearth Letter Copy in Cormorant Garamond */}
+                      <p className="font-cormorant text-[15px] font-medium leading-[1.46] text-[#2e1b12] sm:text-[17.5px] sm:leading-[1.56]">
+                        {card.wishVi}
+                      </p>
+
+                      {/* Accompanying Wish Callout */}
+                      <div className="mt-2.5 rounded-xl border border-[#d4af37]/55 bg-[#fffdf7]/72 px-3.5 py-2 shadow-sm sm:mt-3 sm:px-4 sm:py-2.5">
+                        <div className="flex items-center gap-1.5 text-[9.5px] font-bold uppercase tracking-[0.2em] text-[#7c3a28] sm:text-[10px]">
+                          <Sparkles className="h-3 w-3 text-[#d4af37]" />
+                          <span>Điều ước gửi kèm</span>
+                        </div>
+                        <p className="mt-0.5 font-cormorant text-[14.5px] font-semibold italic leading-snug text-[#4a2614] sm:text-[16.5px]">
+                          {card.wishGift}
+                        </p>
+                        <p className="mt-0.5 font-editorial text-[11px] italic text-[#7a5429] sm:text-xs">
+                          &ldquo;{card.wishEn}&rdquo;
+                        </p>
+                      </div>
+
+                      {/* Handwritten Signature & Copy Action */}
+                      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#d4af37]/40 pt-2.5 sm:mt-3.5 sm:pt-3">
+                        <div>
+                          <span className="block font-script text-xl font-bold leading-none text-[#8b0000] sm:text-2xl">
+                            {card.signature}
+                          </span>
+                          <span className="mt-1 block text-[8.5px] font-semibold uppercase tracking-[0.18em] text-[#7c582b] sm:text-[9px] sm:tracking-[0.2em]">
+                            Bên Lò Sưởi Ấm · 2026
+                          </span>
+                        </div>
+
+                        <button
+                          type="button"
+                          tabIndex={isOpen ? 0 : -1}
+                          onClick={() => void handleCopy(card)}
+                          className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#d4af37]/60 bg-gradient-to-r from-[#8b0000] to-[#7c3a28] px-3 py-1.5 text-[11px] font-medium text-[#fffdf7] shadow-sm transition-all hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8b0000] sm:px-3.5 sm:text-xs"
+                        >
+                          {copiedId === card.id ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 text-[#3ecf8e]" />
+                              <span>Đã sao chép</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5 text-[#ffd47e]" />
+                              <span>Sao chép lời chúc</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+
+                      {/* Footer Prev/Next Buttons + Progress Dots */}
+                      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[#d4af37]/30 pt-2.5 sm:mt-3.5 sm:pt-3">
+                        <button
+                          type="button"
+                          tabIndex={isOpen ? 0 : -1}
+                          onClick={() =>
+                            onSelectIndex((((displayIndex ?? 0) - 1) + cards.length) % cards.length)
+                          }
+                          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#7c3a28]/30 bg-[#fffdf7] px-2.5 py-1 text-[11px] font-semibold text-[#5a291a] transition-colors hover:bg-[#7c3a28] hover:text-[#fffdf7] sm:px-3 sm:py-1.5 sm:text-xs"
+                        >
+                          <ChevronLeft className="h-3.5 w-3.5" />
+                          <span>Thư trước</span>
+                        </button>
+
+                        <div className="flex items-center gap-1.5 sm:gap-2" aria-label="Tiến độ đọc 4 lá thư">
+                          {cards.map((c, idx) => {
+                            const isActive = idx === displayIndex;
+                            const done = openedIds.includes(c.id);
+                            return (
+                              <button
+                                key={c.id}
+                                type="button"
+                                tabIndex={isOpen ? 0 : -1}
+                                aria-label={`Chọn ${c.coverTitle}`}
+                                onClick={() => onSelectIndex(idx)}
+                                className={`h-2 rounded-full transition-all sm:h-2.5 ${
+                                  isActive
+                                    ? 'w-5 bg-[#7c3a28] sm:w-7'
+                                    : done
+                                      ? 'w-2 bg-[#3ecf8e] sm:w-2.5'
+                                      : 'w-2 bg-[#d4af37]/45 hover:bg-[#d4af37] sm:w-2.5'
+                                }`}
+                              />
+                            );
+                          })}
+                        </div>
+
+                        <button
+                          type="button"
+                          tabIndex={isOpen ? 0 : -1}
+                          onClick={() => onSelectIndex(((displayIndex ?? 0) + 1) % cards.length)}
+                          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#7c3a28]/30 bg-[#fffdf7] px-2.5 py-1 text-[11px] font-semibold text-[#5a291a] transition-colors hover:bg-[#7c3a28] hover:text-[#fffdf7] sm:px-3 sm:py-1.5 sm:text-xs"
+                        >
+                          <span>Thư sau</span>
+                          <ChevronRight className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>

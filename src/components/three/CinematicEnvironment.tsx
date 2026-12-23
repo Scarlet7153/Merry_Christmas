@@ -17,11 +17,13 @@ import * as THREE from 'three';
  */
 export const CinematicEnvironment = memo(function CinematicEnvironment({
   intensity = 1.05,
+  resolution = 128,
 }: {
   intensity?: number;
+  resolution?: number;
 }) {
   return (
-    <Environment resolution={64} frames={1} environmentIntensity={intensity}>
+    <Environment resolution={resolution} frames={1} environmentIntensity={intensity}>
       <color attach="background" args={['#050D1A']} />
 
       {/* Cool Midnight Alpine Sky Dome */}

@@ -105,12 +105,15 @@ function makeCanvasTexture(
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(repeat, repeat);
+  tex.anisotropy = 8;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
   tex.colorSpace = isSRGB ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   tex.needsUpdate = true;
   return tex;
 }
 
-const PBR_TEXTURE_SIZE = 64;
+const PBR_TEXTURE_SIZE = 128;
 
 function createSnowTextures(): PBRTextureSet {
   const size = PBR_TEXTURE_SIZE;

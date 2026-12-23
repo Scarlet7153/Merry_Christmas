@@ -60,11 +60,11 @@ export function stepGiftAnimation(
     openTimer = 0;
   }
 
-  const inShakePhase = input.isOpen && !input.reducedMotion && openTimer < 0.36;
+  const inShakePhase = input.isOpen && !input.reducedMotion && openTimer < 0.24;
   let shakeZ = 0;
   if (inShakePhase) {
-    const decay = 1 - openTimer / 0.36;
-    shakeZ = Math.sin(openTimer * 44) * 0.1 * decay;
+    const decay = 1 - openTimer / 0.24;
+    shakeZ = Math.sin(openTimer * 52) * 0.11 * decay;
   }
 
   const targetScaleMult = input.hovered || input.isActive ? 1.07 : 1.0;
@@ -75,10 +75,10 @@ export function stepGiftAnimation(
     lerpNum(state.scale[2], input.baseScale[2] * targetScaleMult, scaleFactor),
   ];
 
-  const lidOpenReady = input.isOpen && (input.reducedMotion || openTimer > 0.3);
+  const lidOpenReady = input.isOpen && (input.reducedMotion || openTimer > 0.16);
   const lidTargetAngle = lidOpenReady ? -1.28 : 0;
   const lidTargetY = lidOpenReady ? 0.56 : 0.44;
-  const lidFactor = input.reducedMotion ? 1 : Math.min(1, dt * 7.5);
+  const lidFactor = input.reducedMotion ? 1 : Math.min(1, dt * 12);
 
   const lidAngle = lerpNum(state.lidAngle, lidTargetAngle, lidFactor);
   const lidY = lerpNum(state.lidY, lidTargetY, lidFactor);

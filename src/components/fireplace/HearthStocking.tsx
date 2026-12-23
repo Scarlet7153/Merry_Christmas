@@ -176,7 +176,7 @@ export function HearthStocking({
           transformOrigin: '72% -1px',
           willChange: 'transform',
         }}
-        className="group relative -mt-1 w-[min(40vw,138px)] cursor-pointer text-left transition-[filter] duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffd47e] focus-visible:ring-offset-4 focus-visible:ring-offset-[#140b10] sm:w-[144px] lg:w-[122px] xl:w-[134px]"
+        className="group relative -mt-1 w-[min(17.2vw,74px)] cursor-pointer text-left transition-[filter] duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffd47e] focus-visible:ring-offset-4 focus-visible:ring-offset-[#140b10] sm:w-[88px] lg:w-[122px] xl:w-[134px]"
       >
         <div
           className="relative aspect-[240/340] w-full transition-transform duration-300 group-hover:scale-[1.04]"

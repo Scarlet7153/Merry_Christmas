@@ -131,8 +131,21 @@ export function ChristmasWishes() {
       ref={sectionRef}
       data-fullpage-section="wishes"
       aria-label="Christmas Wishes"
-      className="relative z-30 mx-auto flex min-h-[100dvh] max-w-[1400px] snap-start snap-always flex-col justify-center px-2 py-5 sm:px-6 sm:py-7"
+      className="relative z-30 flex min-h-[100dvh] w-full snap-start snap-always flex-col justify-center overflow-hidden px-2 pb-20 pt-5 sm:px-6 sm:py-7"
     >
+      {/* Full-Bleed Warm Fireside Atmosphere Veil Eliminating Left/Right & Top/Bottom Segmentation */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0"
+        style={{
+          backgroundImage: [
+            'linear-gradient(180deg, transparent 0%, rgba(20, 10, 16, 0.64) 18%, rgba(24, 11, 16, 0.72) 56%, rgba(18, 9, 14, 0.56) 84%, transparent 100%)',
+            'radial-gradient(ellipse 74% 66% at 50% 58%, rgba(62, 24, 18, 0.44) 0%, rgba(36, 14, 16, 0.22) 52%, transparent 86%)',
+            'radial-gradient(ellipse 64% 40% at 50% 72%, rgba(255, 134, 52, 0.14) 0%, rgba(176, 44, 24, 0.08) 48%, transparent 82%)',
+          ].join(', '),
+        }}
+      />
+
       {/* Preserved Luxury Editorial Section Header */}
       <div className="relative z-20 mx-auto max-w-3xl text-center">
         <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D4AF37]">
@@ -150,13 +163,13 @@ export function ChristmasWishes() {
         </p>
       </div>
 
-      {/* Frameless Seamless Fireplace Stage Blended Organically Into Winter Night */}
-      <div className="relative mx-auto mt-3 min-h-[540px] w-full pb-10 pt-32 sm:min-h-[600px] sm:pt-36 lg:aspect-[1200/760] lg:min-h-0 lg:w-[min(100%,calc(66dvh*1200/760))] lg:p-0">
+      {/* Frameless Seamless Fireplace Stage Blended Organically Into Full-Bleed Fireside Wash */}
+      <div className="relative z-10 mx-auto mt-2 aspect-[780/760] w-full max-w-[460px] lg:aspect-[1200/760] lg:w-[min(100%,calc(66dvh*1200/760))] lg:max-w-none">
         <FireplaceRoomBackdrop settings={settings} allOpened={allOpened} />
         <HearthAtmosphereCanvas settings={settings} celebrationTrigger={celebrationTrigger} />
 
-        {/* 4 Spring-Physics Petite Blank Stockings Hung Tilted on Fireplace Mantel */}
-        <div className="relative z-30 mx-auto grid w-full max-w-[320px] grid-cols-2 justify-items-center gap-x-3 gap-y-4 px-2 sm:max-w-[360px] sm:gap-x-5 lg:absolute lg:inset-x-0 lg:top-[30.2%] lg:max-w-[60%] lg:grid-cols-4 lg:gap-x-3 lg:px-0">
+        {/* 4 Spring-Physics Petite Blank Stockings Hung Tilted Across the Oak Mantel Above the Fire */}
+        <div className="absolute inset-x-0 top-[30.2%] z-30 mx-auto grid w-full max-w-[92%] grid-cols-4 justify-items-center gap-x-1 lg:max-w-[60%] lg:gap-x-3">
           {WISH_CARDS.map((card, index) => (
             <HearthStocking
               key={card.id}

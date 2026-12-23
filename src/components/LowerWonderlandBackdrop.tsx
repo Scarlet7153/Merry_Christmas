@@ -32,9 +32,9 @@ export function LowerWonderlandBackdrop() {
           backgroundImage: [
             'radial-gradient(ellipse 75% 18% at 20% 10%, rgba(16, 152, 136, 0.24), transparent 74%)',
             'radial-gradient(ellipse 72% 18% at 80% 18%, rgba(56, 189, 248, 0.18), transparent 74%)',
-            'radial-gradient(ellipse 68% 16% at 48% 28%, rgba(124, 58, 237, 0.18), transparent 74%)',
-            'radial-gradient(ellipse 72% 18% at 18% 46%, rgba(16, 138, 114, 0.22), transparent 74%)',
-            'radial-gradient(ellipse 70% 18% at 82% 54%, rgba(168, 28, 36, 0.22), transparent 74%)',
+            'radial-gradient(ellipse 68% 16% at 48% 30%, rgba(124, 58, 237, 0.18), transparent 74%)',
+            'radial-gradient(ellipse 72% 17% at 18% 45%, rgba(154, 42, 32, 0.18), transparent 74%)',
+            'radial-gradient(ellipse 70% 17% at 82% 52%, rgba(168, 34, 42, 0.2), transparent 74%)',
             'radial-gradient(ellipse 66% 16% at 50% 62%, rgba(99, 102, 241, 0.16), transparent 74%)',
             'radial-gradient(ellipse 74% 18% at 22% 78%, rgba(6, 118, 92, 0.24), transparent 74%)',
             'radial-gradient(ellipse 72% 18% at 80% 86%, rgba(212, 175, 55, 0.18), transparent 74%)',

@@ -49,23 +49,46 @@ export function ChristmasLetterPopup({
         <motion.div
           key="christmas-letter-backdrop"
           initial={reducedMotion ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={reducedMotion ? undefined : { opacity: 0 }}
-          transition={{ duration: 0.24, ease: 'easeOut' }}
+          animate={{
+            opacity: 1,
+            transition: reducedMotion
+              ? { duration: 0.01 }
+              : { duration: 0.34, delay: 0.56, ease: 'easeOut' },
+          }}
+          exit={
+            reducedMotion
+              ? undefined
+              : { opacity: 0, transition: { duration: 0.16, delay: 0, ease: 'easeIn' } }
+          }
           onClick={onClose}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#040812]/80 p-4 sm:p-6"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#040812]/80 p-4 backdrop-blur-[3px] sm:p-6"
         >
           <motion.aside
             role="dialog"
             aria-modal="true"
             aria-label={ariaLabel}
             onClick={(e) => e.stopPropagation()}
-            initial={reducedMotion ? false : { opacity: 0, y: 18, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={reducedMotion ? undefined : { opacity: 0, y: 12, scale: 0.96 }}
-            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            initial={reducedMotion ? false : { opacity: 0, y: 42, scale: 0.78 }}
+            animate={{
+              opacity: 1,
+              y: 0,
+              scale: 1,
+              transition: reducedMotion
+                ? { duration: 0.01 }
+                : { duration: 0.42, delay: 0.62, ease: [0.16, 1, 0.3, 1] },
+            }}
+            exit={
+              reducedMotion
+                ? undefined
+                : {
+                    opacity: 0,
+                    y: 12,
+                    scale: 0.94,
+                    transition: { duration: 0.16, delay: 0, ease: 'easeIn' },
+                  }
+            }
             style={{ willChange: 'transform, opacity' }}
-            className="relative w-full max-w-lg rounded-[28px] border-2 border-[#D4AF37]/80 bg-[linear-gradient(170deg,#A30E14_0%,#7A070B_48%,#4C0306_100%)] p-2.5 text-left shadow-[0_20px_50px_rgba(3,6,14,0.88)] sm:p-3.5"
+            className="relative w-full max-w-lg rounded-[28px] border-2 border-[#D4AF37]/85 bg-[linear-gradient(170deg,#A30E14_0%,#7A070B_48%,#4C0306_100%)] p-2.5 text-left shadow-[0_24px_60px_rgba(3,6,14,0.9),0_0_38px_rgba(212,175,55,0.22)] sm:p-3.5"
           >
             {/* Outer Crimson Envelope Inner Gold Foil Border */}
             <div className="relative max-h-[88dvh] overflow-y-auto overflow-x-hidden rounded-[22px] border border-[#F6E29D]/55 bg-[radial-gradient(circle_at_50%_0%,rgba(246,226,157,0.2),transparent_58%)] px-3 pb-4 pt-6 sm:px-5 sm:pb-5 sm:pt-7">

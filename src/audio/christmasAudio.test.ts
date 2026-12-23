@@ -157,6 +157,18 @@ describe('ChristmasAudioEngine', () => {
     engine.setSfxEnabled(true);
     engine.playChime('gift');
     expect(mockCtx.createOscillator).toHaveBeenCalled();
+
+    const callsBeforePurr = mockCtx.createOscillator.mock.calls.length;
+    engine.playCatPurr('tap');
+    expect(mockCtx.createOscillator.mock.calls.length).toBeGreaterThanOrEqual(
+      callsBeforePurr + 3
+    );
+
+    engine.setMuted(true);
+    const callsMuted = mockCtx.createOscillator.mock.calls.length;
+    engine.playCatPurr('stroke');
+    expect(mockCtx.createOscillator.mock.calls.length).toBe(callsMuted);
+
     engine.dispose();
   });
 
@@ -207,6 +219,36 @@ describe('ChristmasAudioEngine', () => {
     // Deduplicates simultaneous play/unlock calls onto the single MP3 element
     await Promise.all([engine.play(), engine.unlockAudio()]);
     expect(createdMedia).toHaveLength(1);
+
+    engine.dispose();
+  });
+
+  it('starts playback cleanly on single toggle or unlock after browser blocks initial autoplay', async () => {
+    const mockCtx = createMockAudioContext();
+    let allowPlay = false;
+    const mockMedia = createMockMediaElement('/audio/JingleBells.mp3');
+    mockMedia.play = vi.fn(async () => {
+      if (!allowPlay) {
+        throw new Error('NotAllowedError');
+      }
+      mockMedia.paused = false;
+    });
+
+    const engine = new ChristmasAudioEngine(
+      () => mockCtx as unknown as AudioContext,
+      () => mockMedia as unknown as HTMLAudioElement
+    );
+
+    await engine.play();
+    expect(engine.getState().isPlaying).toBe(false);
+    expect(engine.getState().awaitingUnlock).toBe(true);
+
+    // Once user clicks/interacts, a single toggle starts playback right away (no off->on double click)
+    allowPlay = true;
+    await engine.toggle();
+    expect(engine.getState().isPlaying).toBe(true);
+    expect(engine.getState().awaitingUnlock).toBe(false);
+    expect(mockMedia.paused).toBe(false);
 
     engine.dispose();
   });

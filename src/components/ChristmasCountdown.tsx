@@ -257,7 +257,7 @@ export function ChristmasCountdown() {
       id="countdown"
       data-fullpage-section="countdown"
       aria-label="Christmas Countdown"
-      className="relative z-30 mx-auto flex min-h-[100dvh] max-w-6xl snap-start snap-always flex-col justify-center px-5 py-8 sm:px-8 sm:py-10"
+      className="relative z-30 mx-auto flex min-h-[100dvh] max-w-6xl snap-start snap-always flex-col justify-center px-5 pb-20 pt-6 sm:px-8 sm:py-10"
     >
       {/* Dazzling Ambient Starlight, Crimson & Gold Radial Backlight */}
       <div

@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { HearthCat } from './HearthCat';
 import {
   HEARTH_PALETTE,
   type HearthSettings,
@@ -90,40 +91,27 @@ export function FireplaceRoomBackdrop({
   return (
     <div
       data-fireplace-backdrop="true"
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 select-none overflow-hidden"
-      style={{
-        maskImage: 'linear-gradient(to bottom, transparent 0%, black 8%, black 90%, transparent 100%)',
-        WebkitMaskImage:
-          'linear-gradient(to bottom, transparent 0%, black 8%, black 90%, transparent 100%)',
-      }}
+      className="pointer-events-none absolute inset-0 select-none"
     >
-      {/* Horizontal Edge Feathering so Window, Wall & Carpet Dissolve Naturally Into Night Scene */}
-      <div
-        className="relative h-full w-full"
-        style={{
-          maskImage:
-            'linear-gradient(to right, transparent 0%, black 3.5%, black 96.5%, transparent 100%)',
-          WebkitMaskImage:
-            'linear-gradient(to right, transparent 0%, black 3.5%, black 96.5%, transparent 100%)',
-        }}
-      >
-        {/* Soft Radial Cabin Hearth Wall Wash Merging Organically Into Night Backdrop */}
+      <div className="relative h-full w-full">
+        {/* Soft Elliptical Warm Hearth Wash Merging Seamless With Section Veil (No Rectangular Clip) */}
         <div
-          className="absolute inset-0"
+          aria-hidden="true"
+          className="absolute -inset-x-[18%] -inset-y-[10%]"
           style={{
             background:
-              'radial-gradient(ellipse 68% 64% at 50% 54%, rgba(36, 19, 24, 0.92) 0%, rgba(20, 11, 16, 0.72) 55%, rgba(12, 8, 16, 0.25) 80%, transparent 100%)',
+              'radial-gradient(ellipse 62% 58% at 50% 56%, rgba(44, 19, 20, 0.72) 0%, rgba(28, 12, 16, 0.36) 54%, transparent 82%)',
           }}
         />
 
         {/* Ambient Firelight Glow Wall & Floor Wash */}
         <div
-          className="absolute inset-0 transition-opacity duration-300"
+          aria-hidden="true"
+          className="absolute -inset-x-[18%] -inset-y-[10%] transition-opacity duration-300"
           style={{
             opacity: warmOpacity,
             background:
-              'radial-gradient(ellipse 56% 52% at 50% 62%, rgba(255, 126, 48, 0.38) 0%, rgba(196, 62, 22, 0.16) 48%, transparent 80%)',
+              'radial-gradient(ellipse 52% 48% at 50% 62%, rgba(255, 126, 48, 0.32) 0%, rgba(196, 62, 22, 0.14) 48%, transparent 78%)',
           }}
         />
 
@@ -131,7 +119,7 @@ export function FireplaceRoomBackdrop({
       <svg
         viewBox="0 0 1200 760"
         preserveAspectRatio="xMidYMid slice"
-        className="relative z-10 h-full w-full"
+        className="pointer-events-none relative z-10 h-full w-full overflow-visible"
       >
         <defs>
           {/* Terracotta Brick Pattern (#7c3a28 base with subtle warmth variation) */}
@@ -200,6 +188,37 @@ export function FireplaceRoomBackdrop({
             <stop offset="100%" stopColor="#93c5fd" stopOpacity="0" />
           </radialGradient>
 
+          {/* Soft Vertical Top Fade Mask for Chimney Masonry */}
+          <linearGradient id={`chimneyFade-${uid}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="white" stopOpacity="0" />
+            <stop offset="22%" stopColor="white" stopOpacity="0.65" />
+            <stop offset="48%" stopColor="white" stopOpacity="1" />
+            <stop offset="100%" stopColor="white" stopOpacity="1" />
+          </linearGradient>
+          <mask id={`chimneyTopMask-${uid}`}>
+            <rect x="340" y="0" width="520" height="225" fill={`url(#chimneyFade-${uid})`} />
+          </mask>
+
+          {/* Soft Radial Hearth Floor Wash Replacing Hard Rectangle Cutoff */}
+          <radialGradient id={`hearthFloorGrad-${uid}`} cx="50%" cy="22%" r="54%">
+            <stop offset="0%" stopColor="#351910" stopOpacity="0.96" />
+            <stop offset="42%" stopColor="#26120b" stopOpacity="0.88" />
+            <stop offset="76%" stopColor="#1b0c08" stopOpacity="0.48" />
+            <stop offset="100%" stopColor="#160908" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id={`plankFade-${uid}`} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#3c1f13" stopOpacity="0" />
+            <stop offset="16%" stopColor="#3c1f13" stopOpacity="0.55" />
+            <stop offset="50%" stopColor="#5a2e1a" stopOpacity="0.92" />
+            <stop offset="84%" stopColor="#3c1f13" stopOpacity="0.55" />
+            <stop offset="100%" stopColor="#3c1f13" stopOpacity="0" />
+          </linearGradient>
+          <radialGradient id={`wallSconceHalo-${uid}`} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#2a1414" stopOpacity="0.65" />
+            <stop offset="60%" stopColor="#1c0d10" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#14090d" stopOpacity="0" />
+          </radialGradient>
+
           {/* Red Woven Rug Texture */}
           <linearGradient id={`rug-${uid}`} x1="0" y1="0" x2="1" y2="0">
             <stop offset="0%" stopColor="#5e0e14" />
@@ -208,42 +227,38 @@ export function FireplaceRoomBackdrop({
           </linearGradient>
         </defs>
 
-        {/* ROOM CEILING CROWN MOLDING & STEPPED BRICK CHIMNEY STACK (ỐNG KHÓI) */}
-        <g>
-          <rect x="0" y="0" width="1200" height="14" fill="#23120c" />
-          <line x1="0" y1="14" x2="1200" y2="14" stroke="#0d0504" strokeWidth="3" />
-
-          {/* Wall depth shadows framing the brick chimney stack */}
-          <polygon points="396,0 412,0 412,166 372,210 352,210" fill="#090305" fillOpacity="0.65" />
-          <polygon points="804,0 788,0 788,166 828,210 848,210" fill="#090305" fillOpacity="0.65" />
-
+        {/* STEPPED BRICK CHIMNEY STACK (Fades Smoothly Upward Without Horizontal Ceiling Seam) */}
+        <g mask={`url(#chimneyTopMask-${uid})`}>
           {/* Upper Vertical Terracotta Brick Chimney Shaft (y = 0..168) */}
-          <rect x="412" y="12" width="376" height="156" fill={`url(#brick-${uid})`} />
+          <rect x="412" y="10" width="376" height="158" fill={`url(#brick-${uid})`} />
           {/* Tapered Stepped Lower Chimney Collar Resting on Oak Mantel (y = 166..212) */}
           <polygon points="412,166 788,166 828,212 372,212" fill={`url(#brick-${uid})`} />
 
           {/* Masonry Shadow Wash & Contrast Vignette for Crisp Neon Sign Readability */}
-          <rect x="412" y="12" width="376" height="156" fill={`url(#chimneyShade-${uid})`} />
+          <rect x="412" y="10" width="376" height="158" fill={`url(#chimneyShade-${uid})`} />
           <polygon points="412,166 788,166 828,212 372,212" fill={`url(#chimneyShade-${uid})`} fillOpacity="0.72" />
 
-          {/* Recessed Chimney Crown Molding & Brick Corbel Ledges */}
-          <rect x="402" y="14" width="396" height="12" rx="2" fill="#462413" stroke="#180a05" strokeWidth="1.5" />
-          <line x1="406" y1="26" x2="794" y2="26" stroke="#b56442" strokeOpacity="0.32" strokeWidth="1.2" />
+          {/* Recessed Chimney Brick Corbel Ledge */}
           <rect x="386" y="158" width="428" height="11" rx="2" fill="#4f2915" stroke="#1a0b06" strokeWidth="1.5" />
           <line x1="388" y1="159" x2="812" y2="159" stroke="#d4895c" strokeOpacity="0.42" strokeWidth="1.2" />
         </g>
 
-        {/* Wooden Floorboards & Baseboard Trim */}
-        <rect x="0" y="625" width="1200" height="135" fill="#1e0f09" />
-        <line x1="0" y1="625" x2="1200" y2="625" stroke="#3c1f13" strokeWidth="4" />
-        <g stroke="#120804" strokeOpacity="0.55" strokeWidth="1.5">
-          <line x1="0" y1="654" x2="1200" y2="654" />
-          <line x1="0" y1="686" x2="1200" y2="686" />
-          <line x1="0" y1="722" x2="1200" y2="722" />
+        {/* Soft Ambient Wall Halos Gently Anchoring Left Window & Right Clock */}
+        <ellipse cx="118" cy="340" rx="150" ry="260" fill={`url(#wallSconceHalo-${uid})`} className="hidden md:block" />
+        <ellipse cx="1090" cy="235" rx="115" ry="150" fill={`url(#wallSconceHalo-${uid})`} />
+
+        {/* Soft Feathered Hearth Floor Apron (Dissolves Organically at Sides & Bottom Instead of Hard Rectangle) */}
+        <g>
+          <ellipse cx="600" cy="698" rx="640" ry="96" fill={`url(#hearthFloorGrad-${uid})`} />
+          <line x1="40" y1="628" x2="1160" y2="628" stroke={`url(#plankFade-${uid})`} strokeWidth="2.4" />
+          <line x1="60" y1="658" x2="1140" y2="658" stroke={`url(#plankFade-${uid})`} strokeOpacity="0.48" strokeWidth="1.2" />
+          <line x1="80" y1="692" x2="1120" y2="692" stroke={`url(#plankFade-${uid})`} strokeOpacity="0.38" strokeWidth="1.2" />
+          <line x1="120" y1="726" x2="1080" y2="726" stroke={`url(#plankFade-${uid})`} strokeOpacity="0.25" strokeWidth="1.2" />
         </g>
 
-        {/* Draped Red Woven Carpet in Front of Fireplace */}
+        {/* Draped Red Woven Carpet in Front of Fireplace + Soft Contact Shadow */}
         <g>
+          <ellipse cx="600" cy="708" rx="480" ry="62" fill="#0d0405" fillOpacity="0.45" />
           <polygon points="215,656 985,656 1055,752 145,752" fill={`url(#rug-${uid})`} />
           <polygon
             points="232,664 968,664 1028,742 172,742"
@@ -771,111 +786,54 @@ export function FireplaceRoomBackdrop({
           ))}
         </g>
 
-        {/* LIVING DETAILS ON RED CARPET: Sleeping Tabby Cat (w/ z's) + Steaming Red Cocoa Cup */}
-        <g transform="translate(275, 672)">
-          {/* Shadow under cat */}
-          <ellipse cx="62" cy="48" rx="64" ry="14" fill="#180405" fillOpacity="0.6" />
-          {/* Breathing curled ginger tabby cat */}
-          <g className={reducedMotion ? '' : 'animate-cat-breathe'}>
-            {/* Tail wrapped gracefully around */}
-            <path
-              d="M 10,42 C -14,34 -10,12 16,18"
-              fill="none"
-              stroke="#b85d22"
-              strokeWidth="12"
-              strokeLinecap="round"
-            />
-            <ellipse cx="56" cy="34" rx="50" ry="24" fill="#c86b2a" />
-            {/* Tabby stripes */}
-            <path
-              d="M34,14 Q40,26 32,38 M52,11 Q58,24 50,38 M70,14 Q74,26 68,38"
-              fill="none"
-              stroke="#853c11"
-              strokeOpacity="0.65"
-              strokeWidth="3.5"
-              strokeLinecap="round"
-            />
-            {/* Sleeping head & folded ears */}
-            <circle cx="96" cy="33" r="18" fill="#d47632" />
-            <polygon points="84,18 90,6 98,16" fill="#c86b2a" />
-            <polygon points="98,16 108,8 110,21" fill="#c86b2a" />
-            <path d="M90,34 Q94,37 98,34 M101,34 Q105,37 109,34" fill="none" stroke="#421d08" strokeWidth="1.6" strokeLinecap="round" />
-            <circle cx="100" cy="39" r="2" fill="#ff9e9e" />
-          </g>
+        {/* LIVING DETAILS ON RED CARPET: Interactive Pettable Sleeping Cat + Steaming Red Cocoa Cup */}
+        <HearthCat reducedMotion={reducedMotion} />
 
-          {/* Floating Sleep "z z Z" Letters */}
+        {/* Steaming Red Cocoa Cup Right Beside the Cat */}
+        <g transform="translate(443, 684)" aria-hidden="true">
+          <ellipse cx="18" cy="40" rx="22" ry="6" fill="#180405" fillOpacity="0.6" />
+          {/* Mug handle */}
+          <path
+            d="M 33,14 C 45,14 45,32 33,32"
+            fill="none"
+            stroke="#9e1418"
+            strokeWidth="4.5"
+            strokeLinecap="round"
+          />
+          {/* Mug body */}
+          <rect x="2" y="8" width="32" height="32" rx="6" fill="#b91c22" stroke="#63080c" strokeWidth="1.2" />
+          {/* Cocoa rim & mini marshmallows */}
+          <ellipse cx="18" cy="8" rx="16" ry="5" fill="#4f2210" stroke="#f6e8cf" strokeWidth="1.2" />
+          <circle cx="13" cy="8" r="2.6" fill="#fffdf7" />
+          <circle cx="20" cy="9" r="2.3" fill="#fffdf7" />
+          <circle cx="24" cy="7" r="2.2" fill="#f6e8cf" />
+          {/* Curling Steam Wisps */}
           {!reducedMotion && (
-            <g fill="#f6e8cf" fontFamily="serif" fontStyle="italic" fontWeight="700">
-              <text x="116" y="14" fontSize="13" className="animate-sleep-z">
-                z
-              </text>
-              <text
-                x="128"
-                y="2"
-                fontSize="16"
-                className="animate-sleep-z"
-                style={{ animationDelay: '1.1s' }}
-              >
-                z
-              </text>
-              <text
-                x="140"
-                y="-12"
-                fontSize="19"
-                className="animate-sleep-z"
-                style={{ animationDelay: '2.2s' }}
-              >
-                Z
-              </text>
+            <g fill="none" stroke="#fffdf7" strokeWidth="1.8" strokeLinecap="round">
+              <path d="M 13,2 Q 9,-8 14,-16" className="animate-steam-curl" />
+              <path
+                d="M 22,2 Q 26,-10 21,-18"
+                className="animate-steam-curl"
+                style={{ animationDelay: '1.2s' }}
+              />
             </g>
           )}
-
-          {/* Steaming Red Cocoa Cup Right Beside the Cat */}
-          <g transform="translate(168, 12)">
-            <ellipse cx="18" cy="40" rx="22" ry="6" fill="#180405" fillOpacity="0.6" />
-            {/* Mug handle */}
-            <path
-              d="M 33,14 C 45,14 45,32 33,32"
-              fill="none"
-              stroke="#9e1418"
-              strokeWidth="4.5"
-              strokeLinecap="round"
-            />
-            {/* Mug body */}
-            <rect x="2" y="8" width="32" height="32" rx="6" fill="#b91c22" stroke="#63080c" strokeWidth="1.2" />
-            {/* Cocoa rim & mini marshmallows */}
-            <ellipse cx="18" cy="8" rx="16" ry="5" fill="#4f2210" stroke="#f6e8cf" strokeWidth="1.2" />
-            <circle cx="13" cy="8" r="2.6" fill="#fffdf7" />
-            <circle cx="20" cy="9" r="2.3" fill="#fffdf7" />
-            <circle cx="24" cy="7" r="2.2" fill="#f6e8cf" />
-            {/* Curling Steam Wisps */}
-            {!reducedMotion && (
-              <g fill="none" stroke="#fffdf7" strokeWidth="1.8" strokeLinecap="round">
-                <path d="M 13,2 Q 9,-8 14,-16" className="animate-steam-curl" />
-                <path
-                  d="M 22,2 Q 26,-10 21,-18"
-                  className="animate-steam-curl"
-                  style={{ animationDelay: '1.2s' }}
-                />
-              </g>
-            )}
-          </g>
         </g>
       </svg>
       </div>
 
       {/* Handwritten Neon LED Sign Above the Fireplace Mantel */}
-      <div className="pointer-events-none absolute inset-x-0 top-[4%] z-20 flex flex-col items-center px-4 text-center sm:top-[6%]">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[3.5%] z-20 flex flex-col items-center px-4 text-center sm:top-[6%]">
         <p
           data-neon-sign="true"
-          className={`font-script text-4xl font-bold tracking-wide transition-colors duration-300 sm:text-5xl lg:text-6xl ${
+          className={`font-script text-2xl font-bold tracking-wide transition-colors duration-300 sm:text-4xl lg:text-5xl xl:text-6xl ${
             reducedMotion ? '' : 'neon-sign-ignite'
           }`}
           style={ledHueStyle}
         >
           {allOpened ? 'Bốn Lá Thư Đã Mở ✦' : 'Giáng Sinh An Lành'}
         </p>
-        <p className="mt-1 font-display text-[10px] font-semibold uppercase tracking-[0.38em] text-[#f6e8cf]/80 sm:text-xs">
+        <p className="mt-0.5 font-display text-[8px] font-semibold uppercase tracking-[0.26em] text-[#f6e8cf]/80 sm:mt-1 sm:text-xs sm:tracking-[0.38em]">
           MERRY CHRISTMAS · 2026
         </p>
       </div>
